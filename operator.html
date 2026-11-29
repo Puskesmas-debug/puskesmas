@@ -282,14 +282,63 @@
     function downloadCSV() {
       var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
       if (logs.length === 0) { alert('Belum ada data absensi!'); return; }
-      var csv = 'Tanggal,Jam,Nama Pegawai,NIP,Jenis Absen,Perangkat HP,Status Lokasi,Koordinat GPS,Link Google Maps\n';
+
+      var bagianMaps = ['https:', '', 'www.' + 'google.com', 'maps'];
+      var tglCetak = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+      var htmlExcel = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">' +
+        '<head><meta charset="UTF-8" /><style>' +
+        'table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }' +
+        'th { background-color: #047857; color: #ffffff; font-weight: bold; border: 1px solid #000000; padding: 8px; text-align: center; }' +
+        'td { border: 1px solid #000000; padding: 6px 8px; vertical-align: middle; }' +
+        '.tengah { text-align: center; }' +
+        '.sah { background-color: #d1fae5; color: #065f46; font-weight: bold; }' +
+        '.luar { background-color: #fee2e2; color: #991b1b; font-weight: bold; }' +
+        '</style></head><body>' +
+        '<table>' +
+        '<tr><td colspan="9" style="border:none;font-size:14pt;font-weight:bold;text-align:center;">PEMERINTAH KABUPATEN BULUKUMBA — DINAS KESEHATAN</td></tr>' +
+        '<tr><td colspan="9" style="border:none;font-size:15pt;font-weight:bold;text-align:center;">BLUD UPT PUSKESMAS KAJANG</td></tr>' +
+        '<tr><td colspan="9" style="border:none;font-size:10pt;text-align:center;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang, Kab. Bulukumba, Sulawesi Selatan</td></tr>' +
+        '<tr><td colspan="9" style="border:none;font-size:11pt;font-weight:bold;text-align:center;padding-top:10px;">LAPORAN REKAPITULASI KEHADIRAN PEGAWAI</td></tr>' +
+        '<tr><td colspan="9" style="border:none;font-size:10pt;text-align:center;padding-bottom:10px;">Dicetak pada: ' + tglCetak + '</td></tr>' +
+        '<tr>' +
+          '<th>No</th>' +
+          '<th>Tanggal</th>' +
+          '<th>Jam</th>' +
+          '<th>Nama Lengkap & Gelar</th>' +
+          '<th>NIP / NRP</th>' +
+          '<th>Jenis Kehadiran</th>' +
+          '<th>Perangkat / Mesin</th>' +
+          '<th>Status Lokasi</th>' +
+          '<th>Titik Koordinat GPS</th>' +
+        '</tr>';
+
       for (var k = 0; k < logs.length; k++) {
         var r = logs[k];
-        csv += '"' + r.tanggal + '","' + r.jam + '","' + r.nama + '","' + r.nip + '","' + r.jenis + '","' + r.perangkat + '","' + r.statusLokasi + '","' + r.koordinat + '","' + r.maps + '"\n';
+        var kClean = (r.koordinat || '').replace(/\s+/g, '');
+        var linkMaps = bagianMaps.join('/') + '?q=' + kClean;
+        var clsStatus = r.sah ? 'sah' : 'luar';
+        htmlExcel += '<tr>' +
+          '<td class="tengah">' + (k + 1) + '</td>' +
+          '<td class="tengah">' + r.tanggal + '</td>' +
+          '<td class="tengah">' + r.jam + '</td>' +
+          '<td>' + r.nama + '</td>' +
+          '<td class="tengah" style="mso-number-format:\'\\@\';">' + r.nip + '</td>' +
+          '<td class="tengah">' + r.jenis + '</td>' +
+          '<td>' + r.perangkat + '</td>' +
+          '<td class="' + clsStatus + '">' + r.statusLokasi + '</td>' +
+          '<td class="tengah"><a href="' + linkMaps + '">' + r.koordinat + '</a></td>' +
+        '</tr>';
       }
+
+      htmlExcel += '<tr><td colspan="9" style="border:none;height:20px;"></td></tr>' +
+        '<tr><td colspan="6" style="border:none;"></td><td colspan="3" style="border:none;text-align:center;">Kajang, ' + tglCetak + '<br>Mengetahui,<br><strong>Kepala BLUD UPT Puskesmas Kajang</strong><br><br><br><br><u>......................................................</u><br>NIP. ........................................</td></tr>' +
+        '</table></body></html>';
+
+      var blob = new Blob(['\uFEFF', htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'Monitoring_Absensi_Puskesmas_Kajang_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Laporan_Absensi_Puskesmas_Kajang_' + new Date().toISOString().slice(0, 10) + '.xls';
       a.click();
     }
 
