@@ -15,6 +15,7 @@
   const gridAbsen = secAbsen.querySelector('.grid-2');
   const kotakQR = gridAbsen ? gridAbsen.querySelector('.kotak-dashed') : null;
   const kotakLog = secAbsen.lastElementChild;
+  const navLinks = document.querySelector('.nav-links');
 
   if (kotakQR) kotakQR.style.display = 'none';
   if (kotakLog && kotakLog !== gridAbsen) kotakLog.style.display = 'none';
@@ -22,6 +23,19 @@
     gridAbsen.style.gridTemplateColumns = '1fr';
     gridAbsen.style.maxWidth = '540px';
     gridAbsen.style.margin = 'auto';
+  }
+
+  // Sembunyikan semua menu navigasi lain saat berada di halaman absensi pegawai
+  function aturVisibilitasMenu(sembunyikanSemuaMenu) {
+    if (!navLinks) return;
+    Array.from(navLinks.children).forEach((el) => {
+      const teks = (el.textContent || '').toLowerCase();
+      if (sembunyikanSemuaMenu) {
+        el.style.display = teks.includes('absensi pegawai') ? 'inline-block' : 'none';
+      } else {
+        el.style.display = '';
+      }
+    });
   }
 
   const authWrapper = document.createElement('div');
@@ -45,6 +59,9 @@
       <button type="submit" class="btn-hijau">Buat Akun & Masuk</button>
     </form>
     <p id="msgLoginPegawai" style="margin-top:10px;font-size:13px;color:#dc2626;text-align:center;"></p>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:center;">
+      <button type="button" id="btnKembaliPublik" style="background:none;border:none;color:#047857;font-size:12px;font-weight:bold;cursor:pointer;text-decoration:underline;">← Kembali ke Halaman Layanan Publik</button>
+    </div>
   `;
   secAbsen.insertBefore(authWrapper, gridAbsen);
 
@@ -66,6 +83,8 @@
   function perbaruiTampilanAuth() {
     const inNama = document.getElementById('namaPegawai');
     const inNip = document.getElementById('nipPegawai');
+    const sedangDiHalamanAbsen = secAbsen.style.display === 'block';
+
     if (sesiAktif) {
       authWrapper.classList.add('hidden');
       sessionBar.classList.remove('hidden');
@@ -73,12 +92,31 @@
       document.getElementById('lblNamaAktif').innerText = `${sesiAktif.nama} (${sesiAktif.email})`;
       if (inNama) { inNama.value = sesiAktif.nama; inNama.readOnly = true; }
       if (inNip) { inNip.value = sesiAktif.nip; inNip.readOnly = true; }
+      aturVisibilitasMenu(true);
     } else {
       authWrapper.classList.remove('hidden');
       sessionBar.classList.add('hidden');
       if (gridAbsen) gridAbsen.classList.add('hidden');
+      aturVisibilitasMenu(sedangDiHalamanAbsen);
     }
   }
+
+  // Pantau perpindahan tab agar saat masuk ke portal absensi menu lain otomatis terkunci
+  const bukaTabAsli = window.bukaTab;
+  if (typeof bukaTabAsli === 'function') {
+    window.bukaTab = function (namaMenu) {
+      if (sesiAktif && namaMenu !== 'absensi-pegawai') {
+        namaMenu = 'absensi-pegawai';
+      }
+      bukaTabAsli(namaMenu);
+      perbaruiTampilanAuth();
+    };
+  }
+
+  document.getElementById('btnKembaliPublik').onclick = () => {
+    aturVisibilitasMenu(false);
+    if (typeof bukaTabAsli === 'function') bukaTabAsli('beranda');
+  };
 
   document.getElementById('btnModeLogin').onclick = () => {
     document.getElementById('btnModeLogin').classList.add('active');
@@ -136,6 +174,11 @@
   };
 
   const panelAdmin = document.getElementById('panelAdmin');
+  const imgQR = document.getElementById('gambarQRAsli');
+  if (imgQR) {
+    const alamatWeb = window.location.origin + '/#absensi-pegawai';
+    imgQR.src = 'https://qrserver.com' + encodeURIComponent(alamatWeb);
+  }
   if (panelAdmin && kotakLog && kotakQR) {
     kotakQR.style.display = 'flex';
     kotakLog.style.display = 'block';
@@ -147,10 +190,3 @@
     const alamatWeb = window.location.origin + '/#absensi-pegawai';
     const dataQR = 'https://qrserver.com' + encodeURIComponent(alamatWeb);
     const w = window.open('', '', 'width=500,height=620');
-    w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="' + dataQR + '" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, login dengan email & password pegawai, izinkan GPS, lalu foto selfie.</p></div>');
-    w.document.close();
-    setTimeout(() => w.print(), 700);
-  };
-
-  perbaruiTampilanAuth();
-})();
