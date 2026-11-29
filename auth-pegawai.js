@@ -1,6 +1,6 @@
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.auth-box-k{max-width:440px;margin:16px auto;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:24px}.auth-tabs-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:4px;border-radius:10px}.auth-tab-k{border:none;padding:8px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;background:transparent;color:#475569}.auth-tab-k.active{background:#fff;color:#047857;box-shadow:0 1px 4px rgba(0,0,0,.1)}.sesi-bar-k{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 16px;border-radius:10px;margin:0 auto 18px;max-width:540px}#modalAdmin > div{max-width:980px !important}';
+  css.textContent = '.auth-box-k{max-width:440px;margin:16px auto;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:24px}.auth-tabs-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:4px;border-radius:10px}.auth-tab-k{border:none;padding:8px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;background:transparent;color:#475569}.auth-tab-k.active{background:#fff;color:#047857;box-shadow:0 1px 4px rgba(0,0,0,.1)}.sesi-bar-k{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 16px;border-radius:10px;margin:0 auto 18px;max-width:540px}';
   document.head.appendChild(css);
 
   var sec = document.getElementById('absensi-pegawai');
@@ -10,21 +10,18 @@
   var boxQR = grid ? grid.querySelector('.kotak-dashed') : null;
   var boxLog = sec.lastElementChild;
   var nav = document.querySelector('.nav-links');
-  var panelAdmin = document.getElementById('panelAdmin');
 
-  // Hilangkan kartu cetak barcode dari tampilan utama maupun atas dashboard operator
-  if (boxQR && boxQR.parentNode) {
-    boxQR.parentNode.removeChild(boxQR);
-  }
+  // Hapus kartu barcode dan tabel rekap dari halaman absensi pegawai
+  if (boxQR && boxQR.parentNode) boxQR.parentNode.removeChild(boxQR);
+  if (boxLog && boxLog !== grid && boxLog.parentNode) boxLog.parentNode.removeChild(boxLog);
 
-  // Pindahkan langsung tabel monitoring pegawai ke bagian paling atas Dashboard Operator
-  if (boxLog && boxLog !== grid && panelAdmin) {
-    boxLog.style.display = 'block';
-    boxLog.style.marginTop = '0';
-    boxLog.style.marginBottom = '20px';
-    var btnCetakQR = boxLog.querySelector('button[onclick*="cetakQRCode"]');
-    if (btnCetakQR) btnCetakQR.style.display = 'none';
-    panelAdmin.insertBefore(boxLog, panelAdmin.firstChild);
+  // Ubah tombol "Login Petugas" di navbar menjadi tombol resmi "Login Operator" yang mengarah ke operator.html
+  var btnOp = document.querySelector('.btn-admin-nav');
+  if (btnOp) {
+    btnOp.innerText = 'Login Operator';
+    btnOp.onclick = function () {
+      window.location.href = '/operator.html';
+    };
   }
 
   // Lepaskan formulir absensi dari DOM sebelum pegawai login
@@ -79,15 +76,11 @@
   var akunList = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
   var sesi = JSON.parse(sessionStorage.getItem('sesiPegawaiKajang') || 'null');
 
-  function mintaGPSOtomatis() {
-    if (typeof window.mintaIzinLokasiOtomatis === 'function') {
-      window.mintaIzinLokasiOtomatis();
-    }
-  }
-
   function syncTampilan() {
     var modeAbsen = sec.style.display === 'block' || window.location.hash.indexOf('absensi') !== -1;
-    if (modeAbsen) mintaGPSOtomatis();
+    if (modeAbsen && typeof window.mintaIzinLokasiOtomatis === 'function') {
+      window.mintaIzinLokasiOtomatis();
+    }
 
     if (sesi) {
       if (authBox.parentNode) authBox.parentNode.removeChild(authBox);
