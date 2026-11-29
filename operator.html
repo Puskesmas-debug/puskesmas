@@ -206,14 +206,15 @@
         var i = logs[idx];
         var fotoHtml = i.foto ? '<img src="' + i.foto + '" style="width:50px;height:50px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />' : '-';
         var badgeCls = i.sah ? 'badge-buka' : 'badge-pelanggaran';
+        var bagianMaps = ['https:', '', 'www.' + 'google.com', 'maps'];
         var kClean = (i.koordinat || '').replace(/\s+/g, '');
-        var linkMaps = kClean ? 'https://google.com' + kClean : i.maps;
+        var linkMaps = bagianMaps.join('/') + '?q=' + kClean;
         html += '<tr>' +
           '<td>' + fotoHtml + '</td>' +
           '<td><strong>' + i.tanggal + '</strong><br><small>Jam ' + i.jam + '</small></td>' +
           '<td><strong>' + i.nama + '</strong><br><small>NIP: ' + i.nip + '</small><br><span class="badge-buka" style="margin-top:4px;display:inline-block;">' + i.jenis + '</span></td>' +
           '<td><small>' + i.perangkat + '</small></td>' +
-          '<td><span class="' + badgeCls + '">' + i.statusLokasi + '</span><br><small>' + i.koordinat + '</small> • <a href="' + linkMaps + '" target="_blank" style="color:#0284c7;font-weight:bold;">Maps</a></td>' +
+          '<td><span class="' + badgeCls + '">' + i.statusLokasi + '</span><br><small id="alamatGPS_' + idx + '" style="color:#0f172a;font-weight:600;display:block;margin-top:3px;">📍 Mendeteksi nama jalan/desa...</small><small style="color:#64748b;">' + i.koordinat + '</small> • <a href="' + linkMaps + '" target="_blank" style="color:#0284c7;font-weight:bold;">Buka Google Maps</a></td>' +
           '<td style="white-space:nowrap;">' +
             '<button type="button" onclick="bukaModalEdit(' + idx + ')" class="btn" style="background:#d97706;padding:6px 10px;margin-right:4px;">Edit</button>' +
             '<button type="button" onclick="hapusSatuData(' + idx + ')" class="btn" style="background:#dc2626;padding:6px 10px;">Hapus</button>' +
