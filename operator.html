@@ -164,14 +164,33 @@
       }
     }
     function cetakBarcodeLoket() {
+      var targetUrl = window.location.origin + '/#absensi-pegawai';
       var bagian = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
-      var qrUrl = bagian.join('/') + '/?size=350x350&data=' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
-      var w = window.open('', '', 'width=500,height=640');
-      w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN BARCODE ABSENSI PEGAWAI</h3><img src="' + qrUrl + '" style="width:240px;height:240px;margin:14px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, izinkan Lokasi (GPS), login email, lalu isi absensi & foto selfie.</p></div>');
-      w.document.close();
-      setTimeout(function () { w.print(); }, 700);
-    }
+      var qrUrl = bagian.join('/') + '/?size=350x350&data=' + encodeURIComponent(targetUrl);
 
+      var w = window.open('', '', 'width=520,height=680');
+      w.document.write(
+        '<!DOCTYPE html><html><head><title>Cetak Barcode Loket Puskesmas Kajang</title></head>' +
+        '<body style="text-align:center;font-family:Arial,sans-serif;padding:24px;">' +
+          '<div style="border:3px solid #047857;border-radius:16px;padding:28px;max-width:420px;margin:auto;">' +
+            '<h2 style="color:#047857;margin:0;">BLUD UPT PUSKESMAS KAJANG</h2>' +
+            '<p style="font-size:13px;color:#475569;margin:4px 0 14px;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang, Kab. Bulukumba</p>' +
+            '<hr style="border:1px solid #cbd5e1;margin-bottom:16px;" />' +
+            '<h3 style="margin:0 0 12px;color:#0f172a;">SCAN BARCODE ABSENSI PEGAWAI</h3>' +
+            '<div style="min-height:240px;display:flex;align-items:center;justify-content:center;">' +
+              '<img id="qrSiapCetak" src="' + qrUrl + '" style="width:240px;height:240px;border:1px solid #e2e8f0;padding:8px;border-radius:10px;" />' +
+            '</div>' +
+            '<p style="font-weight:bold;color:#047857;font-size:15px;margin:14px 0 6px;">Kode Harian: KAJANG2026</p>' +
+            '<p style="font-size:12px;color:#64748b;line-height:1.5;">1. Scan Barcode menggunakan Kamera HP<br>2. Aktifkan & Izinkan Lokasi (GPS)<br>3. Login Email & Isi Kehadiran + Foto Selfie</p>' +
+          '</div>' +
+          '<scr' + 'ipt>' +
+            'var img = document.getElementById("qrSiapCetak");' +
+            'img.onload = function() { setTimeout(function() { window.print(); }, 300); };' +
+          '</scr' + 'ipt>' +
+        '</body></html>'
+      );
+      w.document.close();
+    }
     function cekSesiOp() {
       var aktif = sessionStorage.getItem('sesiOperatorKajang') === 'true';
       document.getElementById('layarLoginOperator').classList.toggle('hidden', aktif);
