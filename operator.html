@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Operator & Monitoring — BLUD UPT Puskesmas Kajang</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f1f5f9; color: #1e293b; }
+    header { background: #064e3b; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { font-size: 18px; }
+    header p { font-size: 12px; color: #a7f3d0; }
+    main { max-width: 1150px; margin: 28px auto; padding: 0 20px; }
+    .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; margin-bottom: 24px; }
+    .login-box { max-width: 400px; margin: 60px auto; background: white; padding: 28px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #cbd5e1; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; margin-top: 12px; }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn { border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; color: white; }
+    .btn-hijau { background: #047857; width: 100%; margin-top: 16px; padding: 12px; font-size: 14px; }
+    .btn-hijau:hover { background: #065f46; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+    th { background: #f1f5f9; text-align: left; padding: 12px; font-weight: 700; }
+    td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    .badge-buka { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+    .badge-pelanggaran { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+    .hidden { display: none !important; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-item { background: white; padding: 18px; border-radius: 12px; border-left: 4px solid #047857; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>PANEL OPERATOR & MONITORING PEGAWAI</h1>
+      <p>BLUD UPT Puskesmas Kajang • Khusus Pemilik & Admin Sistem</p>
+    </div>
+    <div id="headerActions" class="hidden" style="display:flex;gap:10px;align-items:center;">
+      <a href="/" style="color:#d1fae5;font-size:13px;text-decoration:none;font-weight:bold;">Lihat Web Publik</a>
+      <button onclick="logoutOperator()" class="btn" style="background:#dc2626;">Keluar Operator</button>
+    </div>
+  </header>
+
+  <div id="layarLoginOperator" class="login-box">
+    <h2 style="font-size:20px;color:#0f172a;">Login Khusus Operator</h2>
+    <p style="font-size:13px;color:#64748b;margin-top:4px;">Masukkan kredensial pemilik/operator untuk memonitoring kehadiran pegawai.</p>
+    <form onsubmit="prosesLoginOperator(event)">
+      <label>Username / Email Operator</label>
+      <input type="text" id="opUser" required placeholder="admin@puskesmaskajang.go.id" />
+      <label>Kata Sandi / PIN Operator</label>
+      <input type="password" id="opPass" required placeholder="Masukkan kata sandi" />
+      <button type="submit" class="btn btn-hijau">Masuk Panel Monitoring</button>
+    </form>
+    <p id="msgOp" style="color:#dc2626;font-size:12px;margin-top:10px;text-align:center;"></p>
+    <p style="font-size:11px;color:#94a3b8;margin-top:14px;text-align:center;">Default: <strong>admin@puskesmaskajang.go.id</strong> | Sandi: <strong>kajang2026</strong></p>
+  </div>
+
+  <main id="dashboardOperator" class="hidden">
+    <div class="stats">
+      <div class="stat-item">
+        <p style="font-size:12px;color:#64748b;">Total Log Kehadiran</p>
+        <p id="statTotalAbsen" style="font-size:28px;font-weight:900;color:#047857;">0</p>
+      </div>
+      <div class="stat-item" style="border-left-color:#0284c7;">
+        <p style="font-size:12px;color:#64748b;">Akun Pegawai Terdaftar</p>
+        <p id="statTotalAkun" style="font-size:28px;font-weight:900;color:#0284c7;">0</p>
+      </div>
+      <div class="stat-item" style="border-left-color:#d97706;">
+        <p style="font-size:12px;color:#64748b;">Antrean Pasien Hari Ini</p>
+        <p id="statTotalAntrean" style="font-size:28px;font-weight:900;color:#d97706;">0</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="font-size:18px;">Monitoring Real-Time Absensi, Foto & Lokasi GPS Pegawai</h3>
+          <p style="font-size:13px;color:#64748b;">Seluruh aktivitas pegawai yang melakukan absensi melalui barcode terekam di sini.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="muatDataMonitoring()" class="btn" style="background:#0284c7;">Refresh Data</button>
+          <button onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
+          <button onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
+          <button onclick="hapusLog()" class="btn" style="background:#dc2626;">Reset Log</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Foto Selfie</th>
+              <th>Tanggal & Jam</th>
+              <th>Identitas Pegawai</th>
+              <th>Perangkat HP</th>
+              <th>Status Lokasi & Titik GPS</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMonitoring"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const OP_EMAIL = "admin@puskesmaskajang.go.id";
+    const OP_PASS = "kajang2026";
+
+    function cekSesiOp() {
+      const aktif = sessionStorage.getItem('sesiOperatorKajang') === 'true';
+      document.getElementById('layarLoginOperator').classList.toggle('hidden', aktif);
+      document.getElementById('dashboardOperator').classList.toggle('hidden', !aktif);
+      document.getElementById('headerActions').classList.toggle('hidden', !aktif);
+      if (aktif) muatDataMonitoring();
+    }
+
+    function prosesLoginOperator(e) {
+      e.preventDefault();
+      const u = document.getElementById('opUser').value.trim().toLowerCase();
+      const p = document.getElementById('opPass').value;
+      if ((u === OP_EMAIL || u === 'admin') && p === OP_PASS) {
+        sessionStorage.setItem('sesiOperatorKajang', 'true');
+        cekSesiOp();
+      } else {
+        document.getElementById('msgOp').innerText = 'Username atau kata sandi operator salah!';
+      }
+    }
+
+    function logoutOperator() {
+      sessionStorage.removeItem('sesiOperatorKajang');
+      cekSesiOp();
+    }
+
+    function muatDataMonitoring() {
+      const logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      const akuns = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
+      const antrean = JSON.parse(localStorage.getItem('antreanPuskesmas') || '[]');
+
+      document.getElementById('statTotalAbsen').innerText = logs.length;
+      document.getElementById('statTotalAkun').innerText = akuns.length;
+      document.getElementById('statTotalAntrean').innerText = antrean.length;
+
+      const tb = document.getElementById('tbodyMonitoring');
+      if (logs.length === 0) {
+        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Belum ada pegawai yang mengirimkan data absensi.</td></tr>';
+        return;
+      }
+      tb.innerHTML = logs.map(i => `
+        <tr>
+          <td>${i.foto ? `<img src="${i.foto}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />` : '-'}</td>
+          <td><strong>${i.tanggal}</strong><br><small>Jam ${i.jam}</small></td>
+          <td><strong>${i.nama}</strong><br><small>NIP: ${i.nip}</small><br><span class="badge-buka" style="margin-top:4px;display:inline-block;">${i.jenis}</span></td>
+          <td><small>${i.perangkat}</small></td>
+          <td><span class="${i.sah ? 'badge-buka' : 'badge-pelanggaran'}">${i.statusLokasi}</span><br><small>${i.koordinat}</small> • <a href="${i.maps}" target="_blank" style="color:#0284c7;font-weight:bold;">Buka Maps</a></td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadCSV() {
+      const logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      if (logs.length === 0) { alert('Belum ada data absensi!'); return; }
+      let csv = "Tanggal,Jam,Nama Pegawai,NIP,Jenis Absen,Perangkat HP,Status Lokasi,Koordinat GPS,Link Google Maps\n";
+      logs.forEach(r => { csv += `"${r.tanggal}","${r.jam}","${r.nama}","${r.nip}","${r.jenis}","${r.perangkat}","${r.statusLokasi}","${r.koordinat}","${r.maps}"\n`; });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Monitoring_Absensi_Puskesmas_Kajang_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    function hapusLog() {
+      if (confirm('Hapus seluruh log absensi?')) {
+        localStorage.removeItem('logAbsensiKajang');
+        muatDataMonitoring();
+      }
+    }
+
+    cekSesiOp();
+  </script>
+</body>
+</html>
