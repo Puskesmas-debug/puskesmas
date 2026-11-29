@@ -11,7 +11,7 @@
   }
 
   function bangunScene() {
-    var lama = document.getElementById('kanvas3d');
+ var lama = document.getElementById('kanvas3d') || document.querySelector('canvas');
     if (!lama) return;
 
     var wadah = lama.parentNode;
