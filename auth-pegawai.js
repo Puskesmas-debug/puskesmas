@@ -15,7 +15,7 @@
   var panelAdmin = document.getElementById('panelAdmin');
   var imgQR = document.getElementById('gambarQRAsli');
   if (imgQR) {
-    imgQR.src = 'https://qrserver.com' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
+ imgQR.src = 'https://qrserver.com' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
   }
   if (boxQR && panelAdmin) {
     boxQR.style.display = 'flex';
