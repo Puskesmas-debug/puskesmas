@@ -11,20 +11,15 @@
   var boxLog = sec.lastElementChild;
   var nav = document.querySelector('.nav-links');
 
-  // Hapus kartu barcode dan tabel rekap dari halaman absensi pegawai
   if (boxQR && boxQR.parentNode) boxQR.parentNode.removeChild(boxQR);
   if (boxLog && boxLog !== grid && boxLog.parentNode) boxLog.parentNode.removeChild(boxLog);
 
-  // Ubah tombol "Login Petugas" di navbar menjadi tombol resmi "Login Operator" yang mengarah ke operator.html
   var btnOp = document.querySelector('.btn-admin-nav');
   if (btnOp) {
     btnOp.innerText = 'Login Operator';
-    btnOp.onclick = function () {
-      window.location.href = '/operator.html';
-    };
+    btnOp.onclick = function () { window.location.href = '/operator.html'; };
   }
 
-  // Lepaskan formulir absensi dari DOM sebelum pegawai login
   if (grid) {
     grid.style.gridTemplateColumns = '1fr';
     grid.style.maxWidth = '540px';
@@ -37,11 +32,7 @@
     var items = nav.children;
     for (var i = 0; i < items.length; i++) {
       var txt = (items[i].textContent || '').toLowerCase();
-      if (kunci) {
-        items[i].style.display = txt.indexOf('absensi') !== -1 ? 'inline-block' : 'none';
-      } else {
-        items[i].style.display = '';
-      }
+      items[i].style.display = kunci ? (txt.indexOf('absensi') !== -1 ? 'inline-block' : 'none') : '';
     }
   }
 
@@ -53,14 +44,14 @@
       '<button type="button" id="tRegK" class="auth-tab-k">Daftar Akun Baru</button>' +
     '</div>' +
     '<form id="fLogK" class="form-group">' +
-      '<div><label>Email Pegawai</label><input type="email" id="inLogEm" required placeholder="nama@puskesmaskajang.go.id" /></div>' +
+      '<div><label>Email Pegawai</label><input type="email" id="inLogEm" required placeholder="nama@gmail.com" /></div>' +
       '<div><label>Password</label><input type="password" id="inLogPw" required placeholder="Masukkan password" /></div>' +
       '<button type="submit" class="btn-hijau">Masuk ke Pengisian Absensi</button>' +
     '</form>' +
     '<form id="fRegK" class="form-group hidden">' +
       '<div><label>Nama Lengkap & Gelar</label><input type="text" id="inRegNm" required placeholder="Contoh: Ns. Andi Rina, S.Kep" /></div>' +
       '<div><label>NIP / NRP BLUD</label><input type="text" id="inRegNip" required placeholder="Masukkan NIP / NRP" /></div>' +
-      '<div><label>Email Pegawai</label><input type="email" id="inRegEm" required placeholder="nama@email.com" /></div>' +
+      '<div><label>Email Pegawai</label><input type="email" id="inRegEm" required placeholder="nama@gmail.com" /></div>' +
       '<div><label>Buat Password</label><input type="password" id="inRegPw" required minlength="4" placeholder="Minimal 4 karakter" /></div>' +
       '<button type="submit" class="btn-hijau">Daftar & Isi Data Absensi</button>' +
     '</form>' +
@@ -71,7 +62,7 @@
   sesiBar.className = 'sesi-bar-k hidden';
   sesiBar.innerHTML =
     '<div><span style="font-size:12px;color:#065f46;">Login Aktif:</span><br><strong id="lblUserK" style="font-size:14px;">-</strong></div>' +
-    '<button type="button" id="btnOutK" style="background:#dc2626;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">Keluar</button>';
+    '<button type="button" id="btnOutK" style="background:#dc2626;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">Keluar</button>';
 
   var akunList = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
   var sesi = JSON.parse(sessionStorage.getItem('sesiPegawaiKajang') || 'null');
@@ -102,6 +93,85 @@
     }
   }
 
+  // Perbaiki link Google Maps otomatis setiap kali data absensi disimpan
+  var origSetItem = localStorage.setItem;
+  localStorage.setItem = function (key, val) {
+    if (key === 'logAbsensiKajang') {
+      try {
+        var arr = JSON.parse(val);
+        for (var j = 0; j < arr.length; j++) {
+          if (arr[j].koordinat) {
+            var kClean = arr[j].koordinat.replace(/\s+/g, '');
+            arr[j].maps = 'https://google.com' + kClean;
+          }
+        }
+        val = JSON.stringify(arr);
+      } catch (e) {}
+    }
+    origSetItem.apply(this, [key, val]);
+  };
+
+  // Delegasi klik global agar tombol Keluar, Masuk, dan Daftar selalu merespons
+  document.addEventListener('click', function (e) {
+    if (!e.target) return;
+    if (e.target.id === 'btnOutK') {
+      sesi = null;
+      sessionStorage.removeItem('sesiPegawaiKajang');
+      sessionStorage.removeItem('sesiOtpEmailKajang');
+      syncTampilan();
+    } else if (e.target.id === 'tLogK') {
+      e.target.classList.add('active');
+      var tReg = document.getElementById('tRegK');
+      if (tReg) tReg.classList.remove('active');
+      document.getElementById('fLogK').classList.remove('hidden');
+      document.getElementById('fRegK').classList.add('hidden');
+      document.getElementById('msgLogK').innerText = '';
+    } else if (e.target.id === 'tRegK') {
+      e.target.classList.add('active');
+      var tLog = document.getElementById('tLogK');
+      if (tLog) tLog.classList.remove('active');
+      document.getElementById('fRegK').classList.remove('hidden');
+      document.getElementById('fLogK').classList.add('hidden');
+      document.getElementById('msgLogK').innerText = '';
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'fRegK') {
+      e.preventDefault();
+      var nama = document.getElementById('inRegNm').value.trim();
+      var nip = document.getElementById('inRegNip').value.trim();
+      var email = document.getElementById('inRegEm').value.trim().toLowerCase();
+      var pass = document.getElementById('inRegPw').value;
+      if (akunList.some(function (a) { return a.email === email; })) {
+        document.getElementById('msgLogK').innerText = 'Email sudah terdaftar, silakan langsung login.';
+        return;
+      }
+      akunList.push({ nama: nama, nip: nip, email: email, pass: pass });
+      localStorage.setItem('akunPegawaiKajang', JSON.stringify(akunList));
+      sesi = { nama: nama, nip: nip, email: email };
+      sessionStorage.setItem('sesiPegawaiKajang', JSON.stringify(sesi));
+      e.target.reset();
+      syncTampilan();
+    } else if (e.target && e.target.id === 'fLogK') {
+      e.preventDefault();
+      var emailL = document.getElementById('inLogEm').value.trim().toLowerCase();
+      var passL = document.getElementById('inLogPw').value;
+      var cocok = null;
+      for (var i = 0; i < akunList.length; i++) {
+        if (akunList[i].email === emailL && akunList[i].pass === passL) { cocok = akunList[i]; break; }
+      }
+      if (!cocok) {
+        document.getElementById('msgLogK').innerText = 'Email atau password salah!';
+        return;
+      }
+      sesi = { nama: cocok.nama, nip: cocok.nip, email: cocok.email };
+      sessionStorage.setItem('sesiPegawaiKajang', JSON.stringify(sesi));
+      e.target.reset();
+      syncTampilan();
+    }
+  });
+
   var bukaTabAsli = window.bukaTab;
   if (typeof bukaTabAsli === 'function') {
     window.bukaTab = function (m) {
@@ -110,64 +180,6 @@
       syncTampilan();
     };
   }
-
-  document.getElementById('tLogK').onclick = function () {
-    this.classList.add('active');
-    document.getElementById('tRegK').classList.remove('active');
-    document.getElementById('fLogK').classList.remove('hidden');
-    document.getElementById('fRegK').classList.add('hidden');
-    document.getElementById('msgLogK').innerText = '';
-  };
-
-  document.getElementById('tRegK').onclick = function () {
-    this.classList.add('active');
-    document.getElementById('tLogK').classList.remove('active');
-    document.getElementById('fRegK').classList.remove('hidden');
-    document.getElementById('fLogK').classList.add('hidden');
-    document.getElementById('msgLogK').innerText = '';
-  };
-
-  document.getElementById('fRegK').onsubmit = function (e) {
-    e.preventDefault();
-    var nama = document.getElementById('inRegNm').value.trim();
-    var nip = document.getElementById('inRegNip').value.trim();
-    var email = document.getElementById('inRegEm').value.trim().toLowerCase();
-    var pass = document.getElementById('inRegPw').value;
-    if (akunList.some(function (a) { return a.email === email; })) {
-      document.getElementById('msgLogK').innerText = 'Email sudah terdaftar, silakan langsung login.';
-      return;
-    }
-    akunList.push({ nama: nama, nip: nip, email: email, pass: pass });
-    localStorage.setItem('akunPegawaiKajang', JSON.stringify(akunList));
-    sesi = { nama: nama, nip: nip, email: email };
-    sessionStorage.setItem('sesiPegawaiKajang', JSON.stringify(sesi));
-    e.target.reset();
-    syncTampilan();
-  };
-
-  document.getElementById('fLogK').onsubmit = function (e) {
-    e.preventDefault();
-    var email = document.getElementById('inLogEm').value.trim().toLowerCase();
-    var pass = document.getElementById('inLogPw').value;
-    var cocok = null;
-    for (var i = 0; i < akunList.length; i++) {
-      if (akunList[i].email === email && akunList[i].pass === pass) { cocok = akunList[i]; break; }
-    }
-    if (!cocok) {
-      document.getElementById('msgLogK').innerText = 'Email atau password salah!';
-      return;
-    }
-    sesi = { nama: cocok.nama, nip: cocok.nip, email: cocok.email };
-    sessionStorage.setItem('sesiPegawaiKajang', JSON.stringify(sesi));
-    e.target.reset();
-    syncTampilan();
-  };
-
-  document.getElementById('btnOutK').onclick = function () {
-    sesi = null;
-    sessionStorage.removeItem('sesiPegawaiKajang');
-    syncTampilan();
-  };
 
   syncTampilan();
 })();
