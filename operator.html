@@ -182,4 +182,114 @@
         document.getElementById('msgOp').innerText = 'Username atau kata sandi operator salah!';
       }
     }
+    function logoutOperator() {
+      sessionStorage.removeItem('sesiOperatorKajang');
+      cekSesiOp();
+    }
+
+    function muatDataMonitoring() {
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      var akuns = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
+      var antrean = JSON.parse(localStorage.getItem('antreanPuskesmas') || '[]');
+
+      document.getElementById('statTotalAbsen').innerText = logs.length;
+      document.getElementById('statTotalAkun').innerText = akuns.length;
+      document.getElementById('statTotalAntrean').innerText = antrean.length;
+
+      var tb = document.getElementById('tbodyMonitoring');
+      if (logs.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Belum ada pegawai yang mengirimkan data absensi.</td></tr>';
+        return;
+      }
+      var html = '';
+      for (var idx = 0; idx < logs.length; idx++) {
+        var i = logs[idx];
+        var fotoHtml = i.foto ? '<img src="' + i.foto + '" style="width:50px;height:50px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />' : '-';
+        var badgeCls = i.sah ? 'badge-buka' : 'badge-pelanggaran';
+        html += '<tr>' +
+          '<td>' + fotoHtml + '</td>' +
+          '<td><strong>' + i.tanggal + '</strong><br><small>Jam ' + i.jam + '</small></td>' +
+          '<td><strong>' + i.nama + '</strong><br><small>NIP: ' + i.nip + '</small><br><span class="badge-buka" style="margin-top:4px;display:inline-block;">' + i.jenis + '</span></td>' +
+          '<td><small>' + i.perangkat + '</small></td>' +
+          '<td><span class="' + badgeCls + '">' + i.statusLokasi + '</span><br><small>' + i.koordinat + '</small> • <a href="' + i.maps + '" target="_blank" style="color:#0284c7;font-weight:bold;">Maps</a></td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button type="button" onclick="bukaModalEdit(' + idx + ')" class="btn" style="background:#d97706;padding:6px 10px;margin-right:4px;">Edit</button>' +
+            '<button type="button" onclick="hapusSatuData(' + idx + ')" class="btn" style="background:#dc2626;padding:6px 10px;">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      }
+      tb.innerHTML = html;
+    }
+
+    function bukaModalEdit(idx) {
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      var item = logs[idx];
+      if (!item) return;
+      document.getElementById('editIndex').value = idx;
+      document.getElementById('editNama').value = item.nama;
+      document.getElementById('editNip').value = item.nip;
+      document.getElementById('editTanggal').value = item.tanggal;
+      document.getElementById('editJam').value = item.jam;
+      document.getElementById('editJenis').value = item.jenis;
+      document.getElementById('editSah').value = item.sah ? 'true' : 'false';
+      document.getElementById('modalEditOp').classList.add('flex');
+    }
+
+    function tutupModalEdit() {
+      document.getElementById('modalEditOp').classList.remove('flex');
+    }
+
+    function simpanEditData() {
+      var idx = parseInt(document.getElementById('editIndex').value, 10);
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      if (!logs[idx]) return;
+      logs[idx].nama = document.getElementById('editNama').value.trim();
+      logs[idx].nip = document.getElementById('editNip').value.trim();
+      logs[idx].tanggal = document.getElementById('editTanggal').value.trim();
+      logs[idx].jam = document.getElementById('editJam').value.trim();
+      logs[idx].jenis = document.getElementById('editJenis').value;
+      var sahBaru = document.getElementById('editSah').value === 'true';
+      logs[idx].sah = sahBaru;
+      logs[idx].statusLokasi = sahBaru ? 'Di Gedung Puskesmas (Diedit Operator)' : 'Di Luar Kantor (Diedit Operator)';
+      localStorage.setItem('logAbsensiKajang', JSON.stringify(logs));
+      tutupModalEdit();
+      muatDataMonitoring();
+    }
+
+    function hapusSatuData(idx) {
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      var item = logs[idx];
+      if (!item) return;
+      if (confirm('Hapus data absensi milik ' + item.nama + ' (' + item.tanggal + ' Jam ' + item.jam + ')?')) {
+        logs.splice(idx, 1);
+        localStorage.setItem('logAbsensiKajang', JSON.stringify(logs));
+        muatDataMonitoring();
+      }
+    }
+
+    function downloadCSV() {
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      if (logs.length === 0) { alert('Belum ada data absensi!'); return; }
+      var csv = 'Tanggal,Jam,Nama Pegawai,NIP,Jenis Absen,Perangkat HP,Status Lokasi,Koordinat GPS,Link Google Maps\n';
+      for (var k = 0; k < logs.length; k++) {
+        var r = logs[k];
+        csv += '"' + r.tanggal + '","' + r.jam + '","' + r.nama + '","' + r.nip + '","' + r.jenis + '","' + r.perangkat + '","' + r.statusLokasi + '","' + r.koordinat + '","' + r.maps + '"\n';
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'Monitoring_Absensi_Puskesmas_Kajang_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+    }
+
+    function hapusSemuaLog() {
+      if (confirm('Yakin ingin menghapus seluruh log absensi?')) {
+        localStorage.removeItem('logAbsensiKajang');
+        muatDataMonitoring();
+      }
+    }
+
+    cekSesiOp();
+  </script>
+</body>
+</html>
 
