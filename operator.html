@@ -48,16 +48,16 @@
   <div id="layarLoginOperator" class="login-box">
     <h2 style="font-size:20px;color:#0f172a;">Login Khusus Operator</h2>
     <p style="font-size:13px;color:#64748b;margin-top:4px;">Masukkan kredensial pemilik/operator untuk memonitoring & mengelola data pegawai.</p>
-    <form onsubmit="prosesLoginOperator(event)">
+    <div id="formLoginOp">
       <label>Username / Email Operator</label>
-      <input type="text" id="opUser" required placeholder="Ketik username atau email operator" autocomplete="username" />
+      <input type="text" id="opUser" placeholder="Ketik username atau email operator" />
       <label>Kata Sandi / PIN Operator</label>
       <div class="pass-wrap">
-        <input type="password" id="opPass" required placeholder="Ketik kata sandi" autocomplete="current-password" />
+        <input type="password" id="opPass" placeholder="Ketik kata sandi" onkeydown="if(event.key==='Enter') prosesLoginOperator()" />
         <button type="button" id="btnTogglePass" onclick="toggleSandiOp()">Lihat</button>
       </div>
-      <button type="submit" class="btn btn-hijau">Masuk Panel Monitoring</button>
-    </form>
+      <button type="button" onclick="prosesLoginOperator()" class="btn btn-hijau">Masuk Panel Monitoring</button>
+    </div>
     <p id="msgOp" style="color:#dc2626;font-size:12px;margin-top:12px;text-align:center;font-weight:bold;"></p>
   </div>
 
@@ -115,20 +115,20 @@
         <h3 style="font-size:17px;">Edit Data & Jam Kehadiran Pegawai</h3>
         <button type="button" onclick="tutupModalEdit()" style="background:none;border:none;font-size:22px;cursor:pointer;">&times;</button>
       </div>
-      <form onsubmit="simpanEditData(event)">
+      <div>
         <input type="hidden" id="editIndex" />
         <label>Nama Lengkap & Gelar Pegawai</label>
-        <input type="text" id="editNama" required />
+        <input type="text" id="editNama" />
         <label>NIP / NRP BLUD</label>
-        <input type="text" id="editNip" required />
+        <input type="text" id="editNip" />
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div>
             <label>Tanggal (DD/MM/YYYY)</label>
-            <input type="text" id="editTanggal" required placeholder="29/11/2026" />
+            <input type="text" id="editTanggal" placeholder="29/11/2026" />
           </div>
           <div>
             <label>Jam Kehadiran (HH.MM.SS)</label>
-            <input type="text" id="editJam" required placeholder="07.30.00" />
+            <input type="text" id="editJam" placeholder="07.30.00" />
           </div>
         </div>
         <label>Jenis Kehadiran</label>
@@ -143,17 +143,17 @@
           <option value="false">Pelanggaran — Di Luar Kantor</option>
         </select>
         <div style="display:flex;gap:10px;margin-top:18px;">
-          <button type="submit" class="btn" style="background:#047857;flex:1;padding:11px;">Simpan Perubahan</button>
+          <button type="button" onclick="simpanEditData()" class="btn" style="background:#047857;flex:1;padding:11px;">Simpan Perubahan</button>
           <button type="button" onclick="tutupModalEdit()" class="btn" style="background:#64748b;padding:11px;">Batal</button>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 
   <script>
     function toggleSandiOp() {
-      const inp = document.getElementById('opPass');
-      const btn = document.getElementById('btnTogglePass');
+      var inp = document.getElementById('opPass');
+      var btn = document.getElementById('btnTogglePass');
       if (inp.type === 'password') {
         inp.type = 'text';
         btn.innerText = 'Sembunyi';
@@ -164,19 +164,22 @@
     }
 
     function cekSesiOp() {
-      const aktif = sessionStorage.getItem('sesiOperatorKajang') === 'true';
+      var aktif = sessionStorage.getItem('sesiOperatorKajang') === 'true';
       document.getElementById('layarLoginOperator').classList.toggle('hidden', aktif);
       document.getElementById('dashboardOperator').classList.toggle('hidden', !aktif);
       document.getElementById('headerActions').classList.toggle('hidden', !aktif);
       if (aktif) muatDataMonitoring();
     }
 
-    function prosesLoginOperator(e) {
-      e.preventDefault();
-      const u = document.getElementById('opUser').value.trim().toLowerCase();
-      const p = document.getElementById('opPass').value.trim();
+    function prosesLoginOperator() {
+      var u = document.getElementById('opUser').value.trim().toLowerCase();
+      var p = document.getElementById('opPass').value.trim();
       if ((u === 'admin@puskesmaskajang.go.id' || u === 'admin') && (p === 'kajang2026' || p === '1234')) {
         sessionStorage.setItem('sesiOperatorKajang', 'true');
         document.getElementById('msgOp').innerText = '';
         cekSesiOp();
       } else {
+        document.getElementById('msgOp').innerText = 'Username atau kata sandi operator salah!';
+      }
+    }
+
