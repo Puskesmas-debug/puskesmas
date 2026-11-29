@@ -1,6 +1,6 @@
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.auth-box-k{max-width:440px;margin:16px auto;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:24px}.auth-tabs-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:4px;border-radius:10px}.auth-tab-k{border:none;padding:8px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;background:transparent;color:#475569}.auth-tab-k.active{background:#fff;color:#047857;box-shadow:0 1px 4px rgba(0,0,0,.1)}.sesi-bar-k{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 16px;border-radius:10px;margin:0 auto 18px;max-width:540px}';
+  css.textContent = '.auth-box-k{max-width:440px;margin:16px auto;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:24px}.auth-tabs-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:4px;border-radius:10px}.auth-tab-k{border:none;padding:8px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;background:transparent;color:#475569}.auth-tab-k.active{background:#fff;color:#047857;box-shadow:0 1px 4px rgba(0,0,0,.1)}.sesi-bar-k{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 16px;border-radius:10px;margin:0 auto 18px;max-width:540px}#modalAdmin > div{max-width:980px !important}';
   document.head.appendChild(css);
 
   var sec = document.getElementById('absensi-pegawai');
@@ -10,30 +10,24 @@
   var boxQR = grid ? grid.querySelector('.kotak-dashed') : null;
   var boxLog = sec.lastElementChild;
   var nav = document.querySelector('.nav-links');
-
-  // Pindahkan QR & Log ke Dashboard Petugas (Admin)
   var panelAdmin = document.getElementById('panelAdmin');
-  var imgQR = document.getElementById('gambarQRAsli');
-  var dataUrlQR = '';
 
-  function buatGambarQR() {
-    var bagian = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
-    var url = bagian.join('/') + '/?size=220x220&data=' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
-    dataUrlQR = url;
-    if (imgQR) imgQR.src = url;
+  // Hilangkan kartu cetak barcode dari tampilan utama maupun atas dashboard operator
+  if (boxQR && boxQR.parentNode) {
+    boxQR.parentNode.removeChild(boxQR);
   }
-  buatGambarQR();
 
-  if (boxQR && panelAdmin) {
-    boxQR.style.display = 'flex';
-    panelAdmin.appendChild(boxQR);
-  }
+  // Pindahkan langsung tabel monitoring pegawai ke bagian paling atas Dashboard Operator
   if (boxLog && boxLog !== grid && panelAdmin) {
     boxLog.style.display = 'block';
-    panelAdmin.appendChild(boxLog);
+    boxLog.style.marginTop = '0';
+    boxLog.style.marginBottom = '20px';
+    var btnCetakQR = boxLog.querySelector('button[onclick*="cetakQRCode"]');
+    if (btnCetakQR) btnCetakQR.style.display = 'none';
+    panelAdmin.insertBefore(boxLog, panelAdmin.firstChild);
   }
 
-  // Lepaskan seluruh elemen formulir absensi dari DOM sebelum login berhasil
+  // Lepaskan formulir absensi dari DOM sebelum pegawai login
   if (grid) {
     grid.style.gridTemplateColumns = '1fr';
     grid.style.maxWidth = '540px';
@@ -64,14 +58,14 @@
     '<form id="fLogK" class="form-group">' +
       '<div><label>Email Pegawai</label><input type="email" id="inLogEm" required placeholder="nama@puskesmaskajang.go.id" /></div>' +
       '<div><label>Password</label><input type="password" id="inLogPw" required placeholder="Masukkan password" /></div>' +
-      '<button type="submit" class="btn-hijau">Masuk ke Menu Absensi</button>' +
+      '<button type="submit" class="btn-hijau">Masuk ke Pengisian Absensi</button>' +
     '</form>' +
     '<form id="fRegK" class="form-group hidden">' +
       '<div><label>Nama Lengkap & Gelar</label><input type="text" id="inRegNm" required placeholder="Contoh: Ns. Andi Rina, S.Kep" /></div>' +
       '<div><label>NIP / NRP BLUD</label><input type="text" id="inRegNip" required placeholder="Masukkan NIP / NRP" /></div>' +
       '<div><label>Email Pegawai</label><input type="email" id="inRegEm" required placeholder="nama@email.com" /></div>' +
       '<div><label>Buat Password</label><input type="password" id="inRegPw" required minlength="4" placeholder="Minimal 4 karakter" /></div>' +
-      '<button type="submit" class="btn-hijau">Buat Akun & Masuk</button>' +
+      '<button type="submit" class="btn-hijau">Daftar & Isi Data Absensi</button>' +
     '</form>' +
     '<p id="msgLogK" style="margin-top:10px;font-size:13px;color:#dc2626;text-align:center;"></p>';
   sec.appendChild(authBox);
@@ -85,8 +79,15 @@
   var akunList = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
   var sesi = JSON.parse(sessionStorage.getItem('sesiPegawaiKajang') || 'null');
 
+  function mintaGPSOtomatis() {
+    if (typeof window.mintaIzinLokasiOtomatis === 'function') {
+      window.mintaIzinLokasiOtomatis();
+    }
+  }
+
   function syncTampilan() {
     var modeAbsen = sec.style.display === 'block' || window.location.hash.indexOf('absensi') !== -1;
+    if (modeAbsen) mintaGPSOtomatis();
 
     if (sesi) {
       if (authBox.parentNode) authBox.parentNode.removeChild(authBox);
@@ -173,14 +174,6 @@
     sesi = null;
     sessionStorage.removeItem('sesiPegawaiKajang');
     syncTampilan();
-  };
-
-  window.cetakQRCode = function () {
-    buatGambarQR();
-    var w = window.open('', '', 'width=500,height=620');
-    w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="' + dataUrlQR + '" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, izinkan GPS, login email & password pegawai, lalu foto selfie.</p></div>');
-    w.document.close();
-    setTimeout(function () { w.print(); }, 700);
   };
 
   syncTampilan();
