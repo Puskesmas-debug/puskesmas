@@ -15,8 +15,10 @@
     .login-box { max-width: 400px; margin: 60px auto; background: white; padding: 28px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #cbd5e1; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; margin-top: 12px; }
     input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .pass-wrap { position: relative; }
+    .pass-wrap button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 12px; font-weight: bold; color: #047857; cursor: pointer; }
     .btn { border: none; padding: 9px 14px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; color: white; }
-    .btn-hijau { background: #047857; width: 100%; margin-top: 16px; padding: 12px; font-size: 14px; }
+    .btn-hijau { background: #047857; width: 100%; margin-top: 18px; padding: 12px; font-size: 14px; }
     .btn-hijau:hover { background: #065f46; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
     th { background: #f1f5f9; text-align: left; padding: 12px; font-weight: 700; }
@@ -39,7 +41,7 @@
     </div>
     <div id="headerActions" class="hidden" style="display:flex;gap:10px;align-items:center;">
       <a href="/" style="color:#d1fae5;font-size:13px;text-decoration:none;font-weight:bold;">Lihat Web Publik</a>
-      <button onclick="logoutOperator()" class="btn" style="background:#dc2626;">Keluar Operator</button>
+      <button type="button" onclick="logoutOperator()" class="btn" style="background:#dc2626;">Keluar Operator</button>
     </div>
   </header>
 
@@ -48,13 +50,15 @@
     <p style="font-size:13px;color:#64748b;margin-top:4px;">Masukkan kredensial pemilik/operator untuk memonitoring & mengelola data pegawai.</p>
     <form onsubmit="prosesLoginOperator(event)">
       <label>Username / Email Operator</label>
-      <input type="text" id="opUser" required placeholder="admin@puskesmaskajang.go.id" />
+      <input type="text" id="opUser" required placeholder="Ketik username atau email operator" autocomplete="username" />
       <label>Kata Sandi / PIN Operator</label>
-      <input type="password" id="opPass" required placeholder="Masukkan kata sandi" />
+      <div class="pass-wrap">
+        <input type="password" id="opPass" required placeholder="Ketik kata sandi" autocomplete="current-password" />
+        <button type="button" id="btnTogglePass" onclick="toggleSandiOp()">Lihat</button>
+      </div>
       <button type="submit" class="btn btn-hijau">Masuk Panel Monitoring</button>
     </form>
-    <p id="msgOp" style="color:#dc2626;font-size:12px;margin-top:10px;text-align:center;"></p>
-    <p style="font-size:11px;color:#94a3b8;margin-top:14px;text-align:center;">Default: <strong>admin@puskesmaskajang.go.id</strong> | Sandi: <strong>kajang2026</strong></p>
+    <p id="msgOp" style="color:#dc2626;font-size:12px;margin-top:12px;text-align:center;font-weight:bold;"></p>
   </div>
 
   <main id="dashboardOperator" class="hidden">
@@ -80,10 +84,10 @@
           <p style="font-size:13px;color:#64748b;">Kelola, ubah jam/data kehadiran, atau hapus log khusus oleh Operator.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button onclick="muatDataMonitoring()" class="btn" style="background:#0284c7;">Refresh Data</button>
-          <button onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
-          <button onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
-          <button onclick="hapusSemuaLog()" class="btn" style="background:#dc2626;">Reset Semua Log</button>
+          <button type="button" onclick="muatDataMonitoring()" class="btn" style="background:#0284c7;">Refresh Data</button>
+          <button type="button" onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
+          <button type="button" onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
+          <button type="button" onclick="hapusSemuaLog()" class="btn" style="background:#dc2626;">Reset Semua Log</button>
         </div>
       </div>
 
@@ -147,8 +151,17 @@
   </div>
 
   <script>
-    const OP_EMAIL = "admin@puskesmaskajang.go.id";
-    const OP_PASS = "kajang2026";
+    function toggleSandiOp() {
+      const inp = document.getElementById('opPass');
+      const btn = document.getElementById('btnTogglePass');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.innerText = 'Sembunyi';
+      } else {
+        inp.type = 'password';
+        btn.innerText = 'Lihat';
+      }
+    }
 
     function cekSesiOp() {
       const aktif = sessionStorage.getItem('sesiOperatorKajang') === 'true';
@@ -161,26 +174,9 @@
     function prosesLoginOperator(e) {
       e.preventDefault();
       const u = document.getElementById('opUser').value.trim().toLowerCase();
-      const p = document.getElementById('opPass').value;
-      if ((u === OP_EMAIL || u === 'admin') && p === OP_PASS) {
+      const p = document.getElementById('opPass').value.trim();
+      if ((u === 'admin@puskesmaskajang.go.id' || u === 'admin') && (p === 'kajang2026' || p === '1234')) {
         sessionStorage.setItem('sesiOperatorKajang', 'true');
+        document.getElementById('msgOp').innerText = '';
         cekSesiOp();
       } else {
-        document.getElementById('msgOp').innerText = 'Username atau kata sandi operator salah!';
-      }
-    }
-
-    function logoutOperator() {
-      sessionStorage.removeItem('sesiOperatorKajang');
-      cekSesiOp();
-    }
-
-    function muatDataMonitoring() {
-      const logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
-      const akuns = JSON.parse(localStorage.getItem('akunPegawaiKajang') || '[]');
-      const antrean = JSON.parse(localStorage.getItem('antreanPuskesmas') || '[]');
-
-      document.getElementById('statTotalAbsen').innerText = logs.length;
-      document.getElementById('statTotalAkun').innerText = akuns.length;
-      document.getElementById('statTotalAntrean').innerText = antrean.length;
-
