@@ -14,9 +14,16 @@
   // Pindahkan QR & Log ke Dashboard Petugas (Admin)
   var panelAdmin = document.getElementById('panelAdmin');
   var imgQR = document.getElementById('gambarQRAsli');
-  if (imgQR) {
- imgQR.src = 'https://qrserver.com' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
+  var dataUrlQR = '';
+
+  function buatGambarQR() {
+    var bagian = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
+    var url = bagian.join('/') + '/?size=220x220&data=' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
+    dataUrlQR = url;
+    if (imgQR) imgQR.src = url;
   }
+  buatGambarQR();
+
   if (boxQR && panelAdmin) {
     boxQR.style.display = 'flex';
     panelAdmin.appendChild(boxQR);
@@ -26,7 +33,7 @@
     panelAdmin.appendChild(boxLog);
   }
 
-  // Lepaskan (remove) seluruh elemen formulir absensi dari DOM sebelum login berhasil
+  // Lepaskan seluruh elemen formulir absensi dari DOM sebelum login berhasil
   if (grid) {
     grid.style.gridTemplateColumns = '1fr';
     grid.style.maxWidth = '540px';
@@ -169,9 +176,9 @@
   };
 
   window.cetakQRCode = function () {
-    var dataQR = 'https://qrserver.com' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
+    buatGambarQR();
     var w = window.open('', '', 'width=500,height=620');
-    w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="' + dataQR + '" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, izinkan GPS, login email & password pegawai, lalu foto selfie.</p></div>');
+    w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="' + dataUrlQR + '" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, izinkan GPS, login email & password pegawai, lalu foto selfie.</p></div>');
     w.document.close();
     setTimeout(function () { w.print(); }, 700);
   };
