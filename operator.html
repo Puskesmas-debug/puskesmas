@@ -84,6 +84,7 @@
           <p style="font-size:13px;color:#64748b;">Kelola, ubah jam/data kehadiran, atau hapus log khusus oleh Operator.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="cetakBarcodeLoket()" class="btn" style="background:#7c3aed;">Cetak Barcode</button>
           <button type="button" onclick="muatDataMonitoring()" class="btn" style="background:#0284c7;">Refresh Data</button>
           <button type="button" onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
           <button type="button" onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
@@ -161,6 +162,14 @@
         inp.type = 'password';
         btn.innerText = 'Lihat';
       }
+    }
+    function cetakBarcodeLoket() {
+      var bagian = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
+      var qrUrl = bagian.join('/') + '/?size=350x350&data=' + encodeURIComponent(window.location.origin + '/#absensi-pegawai');
+      var w = window.open('', '', 'width=500,height=640');
+      w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN BARCODE ABSENSI PEGAWAI</h3><img src="' + qrUrl + '" style="width:240px;height:240px;margin:14px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, izinkan Lokasi (GPS), login email, lalu isi absensi & foto selfie.</p></div>');
+      w.document.close();
+      setTimeout(function () { w.print(); }, 700);
     }
 
     function cekSesiOp() {
