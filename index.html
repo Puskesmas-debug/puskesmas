@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLUD UPT Puskesmas Kajang — Layanan Kesehatan Masyarakat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #f1f5f9; color: #1e293b; line-height: 1.6; }
+    nav { background-color: #047857; color: white; padding: 14px 24px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    nav > div { max-width: 1150px; margin: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand-box { display: flex; align-items: center; gap: 12px; }
+    .logo-plus { background: white; color: #047857; font-weight: 900; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    nav h1 { font-size: 18px; }
+    nav p { font-size: 12px; color: #d1fae5; }
+    .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .nav-links a { color: white; text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 10px; border-radius: 6px; }
+    .nav-links a:hover { background: rgba(255,255,255,0.15); }
+    .btn-absen-nav { background: #fbbf24 !important; color: #78350f !important; font-weight: bold !important; }
+    .btn-admin-nav { background: #064e3b; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    header { background: linear-gradient(135deg, #047857, #0d9488); color: white; padding: 48px 24px; }
+    header > div { max-width: 1150px; margin: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; align-items: center; }
+    .badge-ugd { background: rgba(6,78,59,0.6); padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    header h2 { font-size: 30px; margin: 14px 0; line-height: 1.25; }
+    .hero-btns { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-btns a { padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; }
+    .btn-utama { background: white; color: #065f46; }
+    .btn-darurat { background: #dc2626; color: white; }
+    .status-panel { background: rgba(255,255,255,0.15); padding: 24px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.25); }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; text-align: center; }
+    .status-card { background: white; color: #1e293b; padding: 16px; border-radius: 12px; }
+    .status-card p { color: #475569 !important; font-size: 12px; }
+    .angka-besar { font-size: 32px !important; font-weight: 900; color: #047857 !important; margin: 4px 0; }
+    main { max-width: 1150px; margin: 32px auto; padding: 0 20px; }
+    section { background: white; padding: 28px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: none; }
+    section h3 { font-size: 22px; color: #0f172a; margin-bottom: 4px; }
+    .sec-header { border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+    .form-group { display: flex; flex-direction: column; gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn-hijau { background: #059669; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+    .kotak-dashed { background: #f8fafc; border: 2px dashed #6ee7b7; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { background: #f1f5f9; text-align: left; padding: 12px; font-weight: 700; }
+    td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+    .badge-buka { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .badge-istirahat { background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .badge-pelanggaran { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    #hasilIMT { background: #f0fdfa; border: 1px solid #99f6e4; padding: 20px; border-radius: 12px; }
+    footer { background: #0f172a; color: #cbd5e1; padding: 28px 24px; margin-top: 40px; font-size: 14px; }
+    footer > div { max-width: 1150px; margin: auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    #modalAdmin { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    #modalAdmin.flex { display: flex; }
+    #modalAdmin > div { background: white; border-radius: 16px; max-width: 550px; width: 100%; padding: 24px; max-height: 85vh; overflow-y: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div>
+      <div class="brand-box">
+        <div class="logo-plus">+</div>
+        <div>
+          <h1>BLUD UPT Puskesmas Kajang</h1>
+          <p>Melayani Sepenuh Hati • Sigap, Ramah, Profesional</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="javascript:void(0)" onclick="bukaTab('beranda')">Beranda</a>
+        <a href="javascript:void(0)" onclick="bukaTab('antrean')">Antrean Online</a>
+        <a href="javascript:void(0)" onclick="bukaTab('jadwal')">Jadwal Poli</a>
+        <a href="javascript:void(0)" onclick="bukaTab('tools-imt')">Cek Gizi (IMT)</a>
+        <a href="javascript:void(0)" onclick="bukaTab('absensi-pegawai')" class="btn-absen-nav">Absensi Pegawai (QR/GPS)</a>
+        <button onclick="bukaModalAdmin()" class="btn-admin-nav">Login Petugas</button>
+      </div>
+    </div>
+  </nav>
+  <div id="halaman-beranda">
+    <header style="position: relative; overflow: hidden; background: radial-gradient(circle at top right, #065f46, #022c22); color: white; padding: 64px 24px;">
+      <canvas id="kanvas3d" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;"></canvas>
+      <div style="position: relative; z-index: 2; max-width: 1150px; margin: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; align-items: center;">
+        <div>
+          <span class="badge-ugd">BLUD UPT PUSKESMAS KAJANG • TERAKREDITASI</span>
+          <h2 style="font-size: 32px; margin: 14px 0; line-height: 1.25; text-shadow: 0 4px 15px rgba(0,0,0,0.4);">
+            Pusat Pelayanan Kesehatan Masyarakat Kecamatan Kajang
+          </h2>
+          <p style="color: #d1fae5; font-size: 15px;">
+            Menghadirkan pelayanan kesehatan tingkat pertama yang bermutu, merata, dan terjangkau bagi seluruh warga Kecamatan Kajang, Kab. Bulukumba. Dilengkapi UGD 24 jam, rawat inap, persalinan PONED, serta layanan digital terpadu.
+          </p>
+          <div class="hero-btns">
+            <a href="javascript:void(0)" onclick="bukaTab('antrean')" class="btn-utama">Daftar Antrean Online</a>
+            <a href="https://wa.me" target="_blank" class="btn-darurat">Hubungi UGD / Ambulans 24 Jam</a>
+          </div>
+        </div>
+
+        <div class="status-panel">
+          <h3 style="color: white; font-size: 18px;">Informasi Layanan Real-Time</h3>
+          <p style="font-size: 12px; color: #a7f3d0;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang</p>
+          <div class="status-grid">
+            <div class="status-card">
+              <p>Antrean Terakhir</p>
+              <p class="angka-besar" id="nomorDipanggil">A-000</p>
+              <p id="poliDipanggil">Belum Ada</p>
+            </div>
+            <div class="status-card">
+              <p>Pasien Hari Ini</p>
+              <p class="angka-besar" id="totalPendaftar">0</p>
+              <p>Terdaftar Online</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <!-- PANGGUNG SIMULASI 3D INTERAKTIF GEDUNG BLUD UPT PUSKESMAS KAJANG -->
+    <div style="max-width: 1150px; margin: 28px auto; padding: 0 20px;">
+      <div style="background: white; border-radius: 18px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <span style="background: #d1fae5; color: #065f46; font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 20px;">SIMULASI VISUAL 3D INTERAKTIF</span>
+            <h3 style="font-size: 20px; color: #0f172a; margin-top: 6px;">Miniatur Gedung 3D BLUD UPT Puskesmas Kajang</h3>
+            <p style="font-size: 13px; color: #64748b;">Geser layar dengan mouse/jari untuk memutar 360° • Scroll untuk memperbesar (Zoom)</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" onclick="togglePutar3D()" id="btnPutar3D" style="background: #047857; color: white; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer;">
+              ⏸ Jeda Putaran
+            </button>
+            <button type="button" onclick="resetKamera3D()" style="background: #475569; color: white; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer;">
+              🔄 Reset Sudut
+            </button>
+          </div>
+        </div>
+
+        <!-- AREA LAYAR 3D -->
+        <div id="wadah-simulasi-3d" style="width: 100%; height: 420px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 65%, #cbd5e1 100%); position: relative; border: 1px solid #cbd5e1; cursor: grab;">
+          <canvas id="kanvas-gedung-3d" style="width: 100%; height: 100%; display: block;"></canvas>
+          <div style="position: absolute; bottom: 12px; left: 12px; background: rgba(15, 23, 42, 0.75); color: white; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+            📍 Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang, Kab. Bulukumba (-5.33388, 120.36475)
+          </div>
+        </div>
+
+        <!-- KETERANGAN LENGKAP DENAH RUANGAN & PELAYANAN DI BAWAH SIMULASI 3D -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 20px; font-size: 13px;">
+          <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border-left: 4px solid #0284c7;">
+            <strong style="color: #0369a1;">🏥 Gedung Utama — Lantai 1 (Pelayanan)</strong>
+            <p style="color: #475569; margin-top: 4px;">Loket Pendaftaran, Poli Umum, Poli Gigi, Poli KIA/KB, Laboratorium, Farmasi / Apotek, dan Ruang Rekam Medis.</p>
+          </div>
+          <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border-left: 4px solid #7c3aed;">
+            <strong style="color: #6d28d9;">🏛️ Gedung Utama — Lantai 2 (Manajemen)</strong>
+            <p style="color: #475569; margin-top: 4px;">Ruang Kepala Puskesmas, Ruang Tata Usaha (TU), Ruang Aset & Perlengkapan, serta Ruang Aula / Pertemuan.</p>
+          </div>
+          <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border-left: 4px solid #059669;">
+            <strong style="color: #047857;">🚑 Sayap UGD & PONED 24 Jam</strong>
+            <p style="color: #475569; margin-top: 4px;">Unit Gawat Darurat (UGD), Kamar Bersalin (PONED), Ruang Rawat Inap, dan Parkir Ambulans Siaga 24 Jam.</p>
+          </div>
+          <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border-left: 4px solid #d97706;">
+            <strong style="color: #b45309;">🕒 Jam Operasional Loket</strong>
+            <p style="color: #475569; margin-top: 4px;">Senin–Kamis: 07.30–12.00 WITA • Jumat–Sabtu: 07.30–10.30 WITA • UGD & Persalinan Buka 24 Jam.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section id="antrean">
+      <div class="sec-header">
+        <div>
+          <h3>Pendaftaran Antrean Online</h3>
+          <p style="font-size: 13px; color: #64748b;">Isi data pasien di bawah ini untuk mendapatkan nomor antrean dan bukti tiket WhatsApp.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <form id="formAntrean" class="form-group">
+          <div>
+            <label>Nama Lengkap Pasien</label>
+            <input type="text" id="namaPasien" required placeholder="Contoh: Ahmad Daeng Mangngati" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <label>NIK / No. BPJS</label>
+              <input type="text" id="nikPasien" required placeholder="16 digit NIK / BPJS" />
+            </div>
+            <div>
+              <label>Jenis Pembayaran</label>
+              <select id="jenisBayar">
+                <option value="BPJS Kesehatan">BPJS Kesehatan (Gratis)</option>
+                <option value="Pasien Umum">Pasien Umum</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label>Tujuan Poliklinik</label>
+            <select id="poliTujuan">
+              <option value="Poli Umum">Poli Umum (Kode A)</option>
+              <option value="Poli Gigi & Mulut">Poli Gigi & Mulut (Kode B)</option>
+              <option value="Poli KIA / Ibu & Anak">Poli KIA / Ibu & Anak (Kode C)</option>
+              <option value="Poli Lansia">Poli Lansia (Kode D)</option>
+            </select>
+          </div>
+          <div>
+            <label>Keluhan Singkat</label>
+            <textarea id="keluhanPasien" rows="2" placeholder="Contoh: Demam dan batuk sejak 2 hari lalu"></textarea>
+          </div>
+          <button type="submit" class="btn-hijau">Ambil Nomor Antrean</button>
+        </form>
+        <div class="kotak-dashed" id="kotakTiket">
+          <p style="font-size: 14px; color: #64748b;">Tiket antrean Anda akan muncul di sini setelah mengisi formulir.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="jadwal">
+      <div class="sec-header">
+        <div>
+          <h3>Jadwal Layanan & Dokter Bertugas</h3>
+          <p style="font-size: 13px; color: #64748b;">Jam pendaftaran loket: Senin–Kamis (07.30–12.00 WITA), Jumat–Sabtu (07.30–10.30 WITA)</p>
+        </div>
+        <span class="badge-buka" id="tanggalHariIni"></span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Poliklinik</th>
+              <th>Dokter / Petugas</th>
+              <th>Jam Praktik</th>
+              <th>Status Layanan</th>
+            </tr>
+          </thead>
+          <tbody id="tabelJadwalBody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="tools-imt">
+      <div class="sec-header">
+        <div>
+          <h3>Cek Indeks Massa Tubuh (IMT / Status Gizi)</h3>
+          <p style="font-size: 13px; color: #64748b;">Cek kategori berat badan ideal Anda sesuai standar Kementerian Kesehatan RI.</p>
+        </div>
+      </div>
+      <div class="grid-2" style="align-items: center;">
+        <div class="form-group">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <label>Berat Badan (kg)</label>
+              <input type="number" id="beratBadan" placeholder="Contoh: 62" />
+            </div>
+            <div>
+              <label>Tinggi Badan (cm)</label>
+              <input type="number" id="tinggiBadan" placeholder="Contoh: 165" />
+            </div>
+          </div>
+          <button type="button" onclick="hitungIMT()" class="btn-hijau">Hitung Status Gizi Saya</button>
+        </div>
+        <div id="hasilIMT">Masukkan berat badan dan tinggi badan Anda lalu klik tombol hitung untuk melihat saran kesehatan.</div>
+      </div>
+    </section>
+
+    <section id="absensi-pegawai">
+      <div class="sec-header">
+        <div>
+          <h3>Absensi Pegawai BLUD UPT Puskesmas Kajang (QR, Foto & GPS)</h3>
+          <p style="font-size: 13px; color: #64748b;">Lokasi GPS otomatis dideteksi saat halaman dibuka. Ambil foto selfie lalu kirim absensi.</p>
+        </div>
+        <span id="badgeStatusGPS" class="badge-istirahat">⏳ Mendeteksi Lokasi GPS...</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <div>
+            <label>Nama Lengkap & Gelar Pegawai</label>
+            <input type="text" id="namaPegawai" placeholder="Contoh: Ns. Andi Rina, S.Kep" />
+          </div>
+          <div>
+            <label>NIP / NRP BLUD</label>
+            <input type="text" id="nipPegawai" placeholder="Masukkan NIP / NRP" />
+          </div>
+          <div>
+            <label>Jenis Kehadiran</label>
+            <select id="jenisAbsen">
+              <option value="ABSEN MASUK (Pagi)">Absen Masuk (Pagi)</option>
+              <option value="CEK KEBERADAAN (Siang)">Cek Keberadaan di Kantor (Siang)</option>
+              <option value="ABSEN PULANG (Sore)">Absen Pulang (Sore)</option>
+            </select>
+          </div>
+          <div>
+            <label>Kode QR Harian Puskesmas</label>
+            <input type="text" id="kodeQrInput" value="KAJANG2026" />
+          </div>
+          <div>
+            <label>Foto Selfie Bukti Kehadiran (Kamera HP)</label>
+            <input type="file" id="fotoPegawaiInput" accept="image/*" capture="user" onchange="pratinjauFoto(this)" style="background: #f8fafc; padding: 8px;" />
+            <img id="previewFotoSelfie" style="display: none; width: 110px; height: 110px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 2px solid #047857;" />
+          </div>
+          <button type="button" onclick="prosesAbsensiGPS()" class="btn-hijau">Kirim Absensi, Foto & Lokasi</button>
+          <div id="statusAbsenBox" style="padding: 12px; border-radius: 8px; font-size: 13px; display: none;"></div>
+        </div>
+
+        <div class="kotak-dashed" style="border-color: #94a3b8;">
+          <p style="font-weight: bold; font-size: 15px; margin-bottom: 6px;">QR Code Absensi Resmi Puskesmas</p>
+          <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Cetak QR Code ini untuk ditempel di meja piket / aula:</p>
+          <img id="gambarQRAsli" src="https://qrserver.com" alt="QR Code Absensi" style="width: 180px; height: 180px; background: white; padding: 10px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12);" />
+          <p style="font-size: 12px; margin-top: 10px; color: #047857; font-weight: bold;">Kode Aktif Hari Ini: KAJANG2026</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 28px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <h4 style="font-size: 16px;">Log Pemantauan Foto, Lokasi & Perangkat HP Pegawai</h4>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="cetakQRCode()" style="background: #0284c7; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">Cetak QR Code</button>
+            <button type="button" onclick="downloadLaporanCSV()" style="background: #047857; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">Download File Excel (.CSV)</button>
+            <button type="button" onclick="window.print()" style="background: #475569; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">Cetak Laporan (PDF)</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Foto</th>
+                <th>Tanggal & Jam</th>
+                <th>Nama & NIP Pegawai</th>
+                <th>Perangkat HP</th>
+                <th>Status & Titik Lokasi GPS</th>
+              </tr>
+            </thead>
+            <tbody id="tabelLogAbsen"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <div>
+        <h4 style="color: white; font-size: 16px;">BLUD UPT Puskesmas Kajang</h4>
+        <p style="color: #94a3b8; margin-top: 4px;">Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang Kab. Bulukumba, Sulawesi Selatan</p>
+      </div>
+      <div>
+        <p>Nomor UGD 24 Jam: <strong style="color: white;">0812-3456-7890</strong></p>
+        <p style="color: #64748b; font-size: 12px; margin-top: 4px;">Dibangun dengan JavaScript & Node.js</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="modalAdmin">
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 18px;">Dashboard Petugas Loket Puskesmas</h3>
+        <button onclick="tutupModalAdmin()" style="background: none; border: none; font-size: 22px; cursor: pointer;">&times;</button>
+      </div>
+      <div id="loginBox" class="form-group">
+        <p style="font-size: 14px;">Masukkan PIN Petugas (PIN default: <strong>1234</strong>):</p>
+        <input type="password" id="pinAdmin" placeholder="Masukkan PIN..." />
+        <button onclick="cekPinAdmin()" class="btn-hijau">Masuk Dashboard</button>
+      </div>
+      <div id="panelAdmin" class="hidden form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: #ecfdf5; padding: 10px; border-radius: 8px;">
+          <span style="font-size: 13px; font-weight: bold;">Kelola Antrean Pasien Hari Ini</span>
+          <button onclick="resetAntrean()" style="background: #dc2626; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;">Reset Antrean</button>
+        </div>
+        <div id="daftarPasienAdmin" class="form-group"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const elTanggal = document.getElementById('tanggalHariIni');
+    if (elTanggal) elTanggal.innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    const jadwalPoli = [
+      { poli: 'Poli Umum', dokter: 'dr. Andi Nurul Hidayah', jam: '08.00 - 13.00 WITA', status: 'BUKA' },
+      { poli: 'Poli Gigi & Mulut', dokter: 'drg. Muhammad Akbar', jam: '08.00 - 12.30 WITA', status: 'BUKA' },
+      { poli: 'Poli KIA / Ibu & Anak', dokter: 'Bidan Hj. St. Rahmah, S.Tr.Keb', jam: '08.00 - 13.00 WITA', status: 'BUKA' },
+      { poli: 'Poli Lansia & PTM', dokter: 'dr. Rezky Amalia', jam: '08.00 - 12.00 WITA', status: 'ISTIRAHAT' },
+      { poli: 'Unit Gawat Darurat (UGD)', dokter: 'Tim Dokter & Perawat Jaga', jam: '24 Jam Nonstop', status: 'SIAGA 24 JAM' }
+    ];
+    document.getElementById('tabelJadwalBody').innerHTML = jadwalPoli.map(i => `<tr><td><strong>${i.poli}</strong></td><td>${i.dokter}</td><td>${i.jam}</td><td><span class="${i.status === 'ISTIRAHAT' ? 'badge-istirahat' : 'badge-buka'}">${i.status}</span></td></tr>`).join('');
+
+    function bukaTab(namaMenu) {
+      document.getElementById('halaman-beranda').style.display = 'none';
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      if (namaMenu === 'beranda') { document.getElementById('halaman-beranda').style.display = 'block'; }
+      else { const t = document.getElementById(namaMenu); if (t) t.style.display = 'block'; }
+      window.scrollTo(0, 0);
+    }
+    bukaTab(window.location.hash.includes('absensi') ? 'absensi-pegawai' : 'beranda');
+
+    let daftarAntrean = JSON.parse(localStorage.getItem('antreanPuskesmas')) || [];
+    function updateStatistik() {
+      document.getElementById('totalPendaftar').innerText = daftarAntrean.length;
+      if (daftarAntrean.length > 0) {
+        const last = daftarAntrean[daftarAntrean.length - 1];
+        document.getElementById('nomorDipanggil').innerText = last.nomor;
+        document.getElementById('poliDipanggil').innerText = last.poli;
+      }
+    }
+    updateStatistik();
+
+    document.getElementById('formAntrean').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const nama = document.getElementById('namaPasien').value, nik = document.getElementById('nikPasien').value;
+      const bayar = document.getElementById('jenisBayar').value, poli = document.getElementById('poliTujuan').value;
+      const keluhan = document.getElementById('keluhanPasien').value || '-';
+      const kode = poli.includes('Umum') ? 'A' : poli.includes('Gigi') ? 'B' : poli.includes('KIA') ? 'C' : 'D';
+      const tiket = `${kode}-${String(daftarAntrean.length + 1).padStart(3, '0')}`;
+      daftarAntrean.push({ nomor: tiket, nama, nik, bayar, poli, keluhan, waktu: new Date().toLocaleTimeString('id-ID') });
+      localStorage.setItem('antreanPuskesmas', JSON.stringify(daftarAntrean));
+      updateStatistik();
+      const wa = encodeURIComponent(`*TIKET ANTREAN ONLINE BLUD UPT PUSKESMAS KAJANG*\nNo: *${tiket}*\nNama: ${nama}\nPoli: ${poli}\nBayar: ${bayar}`);
+      document.getElementById('kotakTiket').innerHTML = `<span class="badge-buka">Pendaftaran Berhasil!</span><p style="font-size:42px;font-weight:900;color:#047857;margin:8px 0;">${tiket}</p><p><strong>${nama}</strong> (${poli})</p><a href="https://wa.me{wa}" target="_blank" style="background:#16a34a;color:white;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:bold;margin-top:12px;">Kirim ke WhatsApp Loket</a>`;
+      this.reset();
+    });
+
+    function hitungIMT() {
+      const bb = parseFloat(document.getElementById('beratBadan').value), tb = parseFloat(document.getElementById('tinggiBadan').value) / 100;
+      const box = document.getElementById('hasilIMT');
+      if (!bb || !tb || tb <= 0) { box.innerHTML = '<span style="color:#dc2626;font-weight:bold;">Isi berat & tinggi badan dengan benar!</span>'; return; }
+      const imt = (bb / (tb * tb)).toFixed(1);
+      const kat = imt < 18.5 ? 'Kurus' : imt <= 25.0 ? 'Normal (Ideal)' : imt <= 27.0 ? 'Gemuk Ringan' : 'Obesitas';
+      box.innerHTML = `<p style="font-size:20px;font-weight:800;color:#0f766e;">IMT: ${imt} kg/m² (${kat})</p>`;
+    }
+    const PUSKESMAS_LAT = -5.3338827, PUSKESMAS_LON = 120.3647477, KODE_QR_SAH = "KAJANG2026";
+    let logAbsensi = JSON.parse(localStorage.getItem('logAbsensiKajang')) || [];
+    let lokasiTerkunci = null;
+    let fotoBase64SaatIni = "";
+    renderLogAbsen();
+
+ function cetakQRCode() {
+   const imgQR = document.getElementById('gambarQRAsli');
+   const dataQR = imgQR ? imgQR.src : '';
+   const w = window.open('', '', 'width=500,height=620');
+   w.document.write(`<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="${dataQR}" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera Semua Jenis HP, izinkan Lokasi (GPS), lalu ambil foto selfie.</p></div>`);
+   w.document.close(); w.print();
+ }
+
+    (function tampilkanQRCode() {
+      const imgQR = document.getElementById('gambarQRAsli');
+      if (!imgQR) return;
+      const alamatWeb = window.location.origin + '/#absensi-pegawai';
+      const bagianUrl = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
+      const baseQR = bagianUrl.join('/') + '/?size=200x200&data=';
+      imgQR.src = baseQR + encodeURIComponent(alamatWeb);
+    })();
+
+    function mintaIzinLokasiOtomatis() {
+      const badge = document.getElementById('badgeStatusGPS');
+      if (!navigator.geolocation) {
+        if (badge) { badge.className = 'badge-pelanggaran'; badge.innerText = '❌ Browser Tidak Mendukung GPS'; }
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          lokasiTerkunci = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          if (badge) {
+            badge.className = 'badge-buka';
+            badge.innerText = `✅ GPS Aktif (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
+          }
+        },
+        (err) => {
+          if (badge) {
+            badge.className = 'badge-pelanggaran';
+            badge.innerText = err.code === 1 ? '⚠️ Izin Lokasi Ditolak — Aktifkan GPS HP!' : '⚠️ Sinyal GPS Lemah — Nyalakan Lokasi HP';
+          }
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+    setTimeout(mintaIzinLokasiOtomatis, 800);
+
+    function pratinjauFoto(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const c = document.createElement('canvas');
+          c.width = 160; c.height = 160;
+          c.getContext('2d').drawImage(img, 0, 0, 160, 160);
+          fotoBase64SaatIni = c.toDataURL('image/jpeg', 0.7);
+          const prev = document.getElementById('previewFotoSelfie');
+          prev.src = fotoBase64SaatIni;
+          prev.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    function deteksiPerangkatHP() {
+      const ua = navigator.userAgent;
+      let hp = /Android/i.test(ua) ? "HP Android" : /iPhone|iPad/i.test(ua) ? "Apple iPhone" : /Windows/i.test(ua) ? "Laptop Windows" : "Perangkat Lain";
+      const br = /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : "Browser";
+      return `${hp} • ${br}`;
+    }
+
+    function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+      const R = 6371e3, rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function prosesAbsensiGPS() {
+      const nama = document.getElementById('namaPegawai').value.trim(), nip = document.getElementById('nipPegawai').value.trim();
+      const jenis = document.getElementById('jenisAbsen').value, qr = document.getElementById('kodeQrInput').value.trim().toUpperCase();
+      const box = document.getElementById('statusAbsenBox');
+
+      if (!nama || !nip) { alert("Isi Nama Lengkap dan NIP/NRP terlebih dahulu!"); return; }
+      if (!fotoBase64SaatIni) { alert("Wajib ambil Foto Selfie Bukti Kehadiran terlebih dahulu!"); return; }
+      if (qr !== KODE_QR_SAH) { box.style.display = "block"; box.style.background = "#fee2e2"; box.style.color = "#991b1b"; box.innerHTML = "<strong>Kode QR Salah!</strong>"; return; }
+
+      const perangkat = deteksiPerangkatHP();
+      const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const jam = new Date().toLocaleTimeString('id-ID');
+
+      function simpanDataFinal(latNum, lonNum) {
+        const lat = latNum.toFixed(6), lon = lonNum.toFixed(6);
+        const jarak = hitungJarakMeter(PUSKESMAS_LAT, PUSKESMAS_LON, latNum, lonNum);
+        const diKantor = jarak <= 150;
+        logAbsensi.unshift({
+          foto: fotoBase64SaatIni, tanggal: tgl, jam, nama, nip, jenis, perangkat,
+          statusLokasi: diKantor ? `Di Gedung Puskesmas (${jarak}m)` : `Di Luar Kantor (${jarak}m)`,
+          koordinat: `${lat}, ${lon}`, maps: `https://google.com{lat},${lon}`, sah: diKantor
+        });
+        localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi));
+        renderLogAbsen();
+
+        box.style.display = "block"; box.style.background = "#d1fae5"; box.style.color = "#065f46";
+        box.innerHTML = `<strong>Absensi Berhasil Terkirim!</strong> ${nama} • ${tgl} Jam ${jam} • Lokasi: ${lat}, ${lon}`;
+        fotoBase64SaatIni = "";
+        document.getElementById('previewFotoSelfie').style.display = 'none';
+        document.getElementById('fotoPegawaiInput').value = '';
+      }
+
+      if (lokasiTerkunci) {
+        simpanDataFinal(lokasiTerkunci.lat, lokasiTerkunci.lon);
+      } else {
+        box.style.display = "block"; box.style.background = "#fef3c7"; box.style.color = "#92400e";
+        box.innerHTML = "Mengunci lokasi GPS HP... Klik 'Izinkan / Allow' pada notifikasi lokasi.";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => simpanDataFinal(pos.coords.latitude, pos.coords.longitude),
+          () => { box.style.background = "#fee2e2"; box.style.color = "#991b1b"; box.innerHTML = "<strong>Gagal!</strong> Wajib aktifkan notifikasi izin Lokasi/GPS di HP Anda."; },
+          { enableHighAccuracy: false, timeout: 10000 }
+        );
+      }
+    }
+
+    function renderLogAbsen() {
+      const tb = document.getElementById('tabelLogAbsen');
+      if (!tb) return;
+      if (logAbsensi.length === 0) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada data absensi pegawai hari ini.</td></tr>'; return; }
+      tb.innerHTML = logAbsensi.map(i => `
+        <tr>
+          <td>${i.foto ? `<img src="${i.foto}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />` : '-'}</td>
+          <td><strong>${i.tanggal}</strong><br><small>Jam ${i.jam}</small></td>
+          <td><strong>${i.nama}</strong><br><small>NIP: ${i.nip} • ${i.jenis}</small></td>
+          <td><small>${i.perangkat}</small></td>
+          <td><span class="${i.sah ? 'badge-buka' : 'badge-pelanggaran'}">${i.statusLokasi}</span><br><small>${i.koordinat}</small> • <a href="${i.maps}" target="_blank" style="color:#0284c7;font-weight:bold;font-size:12px;">Buka Google Maps</a></td>
+        </tr>
+      `).join('');
+    }
+
+ function cetakQRCode() {
+   const kanvasAsli = document.getElementById('kanvasQRCode');
+   const dataQR = kanvasAsli ? kanvasAsli.toDataURL() : '';
+   const w = window.open('', '', 'width=500,height=620');
+   w.document.write(`<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="${dataQR}" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera Semua Jenis HP, izinkan Lokasi (GPS), lalu ambil foto selfie.</p></div>`);
+   w.document.close(); w.print();
+ }
+
+    function downloadLaporanCSV() {
+      if (logAbsensi.length === 0) { alert("Belum ada data absensi!"); return; }
+      let csv = "Tanggal,Jam,Nama Pegawai,NIP,Jenis Absen,Perangkat HP,Status Lokasi,Koordinat GPS,Link Google Maps\n";
+      logAbsensi.forEach(r => { csv += `"${r.tanggal}","${r.jam}","${r.nama}","${r.nip}","${r.jenis}","${r.perangkat}","${r.statusLokasi}","${r.koordinat}","${r.maps}"\n`; });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Rekap_Absensi_Puskesmas_Kajang_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    function bukaModalAdmin() { document.getElementById('modalAdmin').classList.add('flex'); }
+    function tutupModalAdmin() { document.getElementById('modalAdmin').classList.remove('flex'); }
+    function cekPinAdmin() {
+      if (document.getElementById('pinAdmin').value === '1234') {
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('panelAdmin').classList.remove('hidden');
+        document.getElementById('daftarPasienAdmin').innerHTML = daftarAntrean.length === 0 ? '<p>Belum ada pasien.</p>' : daftarAntrean.map(p => `<div style="border:1px solid #cbd5e1;padding:8px;border-radius:8px;"><strong>[${p.nomor}] ${p.nama}</strong> - ${p.poli} (${p.bayar})</div>`).join('');
+      } else { alert('PIN salah!'); }
+    }
+    function resetAntrean() { if (confirm('Reset antrean hari ini?')) { localStorage.removeItem('antreanPuskesmas'); daftarAntrean = []; updateStatistik(); cekPinAdmin(); } }
+  </script>
+  <!-- MESIN SIMULASI 3D BAWAAN (100% OFFLINE & ANTI-GAGAL) -->
+  <script>
+    let putarOtomatis3D = true;
+    let sudutY3D = -0.45;
+    let sudutX3D = 0.42;
+    let geserX = 0, geserY = 0;
+    let zoom3D = 1.0;
+
+    function togglePutar3D() {
+      putarOtomatis3D = !putarOtomatis3D;
+      const btn = document.getElementById('btnPutar3D');
+      if (btn) btn.innerText = putarOtomatis3D ? '⏸ Jeda Putaran' : '▶ Putar Otomatis';
+    }
+
+    function resetKamera3D() {
+      sudutY3D = -0.45;
+      sudutX3D = 0.42;
+      geserX = 0;
+      geserY = 0;
+      zoom3D = 1.0;
+    }
+
+    (function () {
+      const wadah = document.getElementById('wadah-simulasi-3d');
+      const canvas = document.getElementById('kanvas-gedung-3d');
+      if (!wadah || !canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        canvas.width = wadah.clientWidth || 800;
+        canvas.height = wadah.clientHeight || 420;
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      function proyeksi(x, y, z) {
+        const cosY = Math.cos(sudutY3D), sinY = Math.sin(sudutY3D);
+        const rx = x * cosY - z * sinY;
+        const rz = x * sinY + z * cosY;
+
+        const cosX = Math.cos(sudutX3D), sinX = Math.sin(sudutX3D);
+        const ry = y * cosX - rz * sinX;
+        const fz = y * sinX + rz * cosX;
+
+        const perspektif = 750 / (750 + fz * 65);
+        const skala = 56 * zoom3D * perspektif;
+        return {
+          px: canvas.width / 2 + geserX + rx * skala,
+          py: canvas.height / 2 + 45 + geserY - ry * skala,
+          depth: fz
+        };
+      }
+
+      // Daftar semua bidang 3D (Poligon) penyusun Gedung Puskesmas Kajang
+      function buatBalok(x, y, z, w, h, d, warnaAtas, warnaDepan, warnaSamping, label) {
+        const hw = w / 2, hd = d / 2;
+        const p = [
+          [x - hw, y, z + hd], [x + hw, y, z + hd], [x + hw, y + h, z + hd], [x - hw, y + h, z + hd],
+          [x - hw, y, z - hd], [x + hw, y, z - hd], [x + hw, y + h, z - hd], [x - hw, y + h, z - hd]
+        ];
+        return [
+          { pts: [p[3], p[2], p[6], p[7]], color: warnaAtas },
+          { pts: [p[0], p[1], p[2], p[3]], color: warnaDepan, label: label },
+          { pts: [p[5], p[4], p[7], p[6]], color: warnaDepan },
+          { pts: [p[1], p[5], p[6], p[2]], color: warnaSamping },
+          { pts: [p[4], p[0], p[3], p[7]], color: warnaSamping }
+        ];
+      }
+
+      function buatAtapLimas(x, y, z, w, h, d, warna) {
+        const hw = w / 2, hd = d / 2;
+        const p0 = [x - hw, y, z + hd], p1 = [x + hw, y, z + hd];
+        const p2 = [x + hw, y, z - hd], p3 = [x - hw, y, z - hd];
+        const puncak1 = [x - hw * 0.45, y + h, z], puncak2 = [x + hw * 0.45, y + h, z];
+        return [
+          { pts: [p0, p1, puncak2, puncak1], color: warna },
+          { pts: [p2, p3, puncak1, puncak2], color: '#7c2d12' },
+          { pts: [p1, p2, puncak2], color: '#b45309' },
+          { pts: [p3, p0, puncak1], color: '#b45309' }
+        ];
+      }
+
+      // Susun arsitektur BLUD UPT Puskesmas Kajang
+      let semuaBidang = [];
+      // 1. Halaman Paving & Taman
+      semuaBidang.push(...buatBalok(0, -0.15, 0, 8.4, 0.15, 5.4, '#94a3b8', '#64748b', '#475569'));
+      semuaBidang.push(...buatBalok(-3.1, 0, 1.5, 1.5, 0.08, 1.5, '#22c55e', '#16a34a', '#15803d'));
+
+      // 2. Gedung Utama 2 Lantai (Biru Cerah Khas Puskesmas Kajang)
+      semuaBidang.push(...buatBalok(-0.8, 0, -0.4, 3.5, 2.2, 1.8, '#0369a1', '#0284c7', '#0369a1'));
+      // Lis pemisah lantai 1 & 2
+      semuaBidang.push(...buatBalok(-0.8, 1.08, -0.4, 3.62, 0.12, 1.92, '#fef3c7', '#fde68a', '#fcd34d'));
+      // Atap Limas Gedung Utama
+      semuaBidang.push(...buatAtapLimas(-0.8, 2.2, -0.4, 3.8, 0.85, 2.1, '#9a3412'));
+
+      // Jendela Kaca Lantai 2 (4 jendela) & Lantai 1 (2 jendela)
+      [-1.95, -1.2, -0.4, 0.35].forEach(jx => {
+        semuaBidang.push(...buatBalok(jx, 1.4, 0.52, 0.42, 0.52, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
+      });
+      [-1.95, 0.35].forEach(jx => {
+        semuaBidang.push(...buatBalok(jx, 0.35, 0.52, 0.45, 0.52, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
+      });
+
+      // Teras Pintu Masuk Utama
+      semuaBidang.push(...buatBalok(-0.8, 0.95, 0.85, 1.3, 0.14, 0.85, '#075985', '#0369a1', '#0c4a6e'));
+      semuaBidang.push(...buatBalok(-1.35, 0, 1.15, 0.14, 0.95, 0.14, '#fef3c7', '#fde68a', '#fcd34d'));
+      semuaBidang.push(...buatBalok(-0.25, 0, 1.15, 0.14, 0.95, 0.14, '#fef3c7', '#fde68a', '#fcd34d'));
+
+      // 3. Gedung Sayap Samping (UGD & Rawat Jalan Warna Krem)
+      semuaBidang.push(...buatBalok(2.15, 0, -0.35, 2.3, 1.35, 1.6, '#fde68a', '#fef3c7', '#fcd34d'));
+      semuaBidang.push(...buatAtapLimas(2.15, 1.35, -0.35, 2.55, 0.65, 1.85, '#9a3412'));
+      semuaBidang.push(...buatBalok(1.7, 0, 0.47, 0.5, 0.85, 0.06, '#0369a1', '#0284c7', '#0369a1'));
+      semuaBidang.push(...buatBalok(2.6, 0.45, 0.47, 0.65, 0.48, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
+
+      // 4. Pagar Depan (Tembok Krem & Pilar Biru)
+      semuaBidang.push(...buatBalok(-1.8, 0, 2.35, 3.8, 0.48, 0.15, '#fde68a', '#fef3c7', '#fcd34d'));
+      semuaBidang.push(...buatBalok(2.7, 0, 2.35, 1.9, 0.48, 0.15, '#fde68a', '#fef3c7', '#fcd34d'));
+      [-3.6, -2.3, -1.0, 0.1, 1.75, 3.6].forEach(px => {
+        semuaBidang.push(...buatBalok(px, 0, 2.35, 0.24, 0.72, 0.24, '#0369a1', '#0284c7', '#075985'));
+      });
+
+      // 5. Papan Nama Resmi "BLUD UPT PUSKESMAS KAJANG" di Depan Pagar
+      semuaBidang.push(...buatBalok(-1.3, 0.15, 2.48, 2.2, 0.75, 0.14, '#1e293b', '#0f172a', '#1e293b', 'PUSKESMAS KAJANG'));
+
+      // 6. Dua Pohon Rindang Halaman
+      [[-3.1, 1.5], [3.2, 1.4]].forEach(([tx, tz]) => {
+        semuaBidang.push(...buatBalok(tx, 0, tz, 0.18, 0.7, 0.18, '#78350f', '#92400e', '#78350f'));
+        semuaBidang.push(...buatBalok(tx, 0.65, tz, 0.85, 0.75, 0.85, '#22c55e', '#16a34a', '#15803d'));
+      });
+
+      // Kontrol Penuh: Klik Kiri Geser = Putar Atas/Bawah/Kiri/Kanan | Klik Kanan Geser = Geser Posisi
+      let modeGerak = null, lastX = 0, lastY = 0;
+
+      wadah.addEventListener('contextmenu', e => e.preventDefault());
+
+      wadah.addEventListener('mousedown', e => {
+        modeGerak = e.button === 2 ? 'pan' : 'rotate';
+        lastX = e.clientX;
+        lastY = e.clientY;
+        wadah.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('mouseup', () => {
+        modeGerak = null;
+        wadah.style.cursor = 'grab';
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!modeGerak) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (modeGerak === 'rotate') {
+          sudutY3D += dx * 0.01;
+          sudutX3D = Math.min(Math.max(sudutX3D + dy * 0.008, 0.05), 1.45);
+        } else {
+          geserX += dx;
+          geserY += dy;
+        }
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      wadah.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          modeGerak = 'rotate';
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      wadah.addEventListener('touchend', () => { modeGerak = null; });
+
+      wadah.addEventListener('touchmove', e => {
+        if (modeGerak === 'rotate' && e.touches.length === 1) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - lastX;
+          const dy = e.touches[0].clientY - lastY;
+          sudutY3D += dx * 0.012;
+          sudutX3D = Math.min(Math.max(sudutX3D + dy * 0.01, 0.05), 1.45);
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }
+      }, { passive: false });
+
+      wadah.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoom3D = Math.min(Math.max(zoom3D - e.deltaY * 0.001, 0.5), 2.0);
+      }, { passive: false });
+
+      function render3D() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (putarOtomatis3D && !modeGerak) sudutY3D += 0.006;
+
+        // Urutkan bidang dari terjauh ke terdekat (Painter's Algorithm 3D)
+        const terurut = semuaBidang.map(b => {
+          const proj = b.pts.map(pt => proyeksi(pt[0], pt[1], pt[2]));
+          const avgDepth = proj.reduce((s, p) => s + p.depth, 0) / proj.length;
+          return { proj, color: b.color, label: b.label, avgDepth };
+        }).sort((a, b) => b.avgDepth - a.avgDepth);
+
+        terurut.forEach(item => {
+          ctx.beginPath();
+          item.proj.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.px, p.py) : ctx.lineTo(p.px, p.py));
+          ctx.closePath();
+          ctx.fillStyle = item.color;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Tulisan pada Papan Nama Puskesmas Kajang
+          if (item.label) {
+            const cx = (item.proj[0].px + item.proj[2].px) / 2;
+            const cy = (item.proj[0].py + item.proj[2].py) / 2;
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = `bold ${Math.round(10 * zoom3D)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('BLUD UPT', cx, cy - 4 * zoom3D);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(item.label, cx, cy + 8 * zoom3D);
+          }
+        });
+
+        requestAnimationFrame(render3D);
+      }
+      render3D();
+    })();
+  </script>
+</body>
+</html>
