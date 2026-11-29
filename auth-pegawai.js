@@ -14,10 +14,10 @@
 
   const gridAbsen = secAbsen.querySelector('.grid-2');
   const kotakQR = gridAbsen ? gridAbsen.querySelector('.kotak-dashed') : null;
-  const kotakLog = secAbsen.children;
+  const kotakLog = secAbsen.lastElementChild;
 
   if (kotakQR) kotakQR.style.display = 'none';
-  if (kotakLog) kotakLog.style.display = 'none';
+  if (kotakLog && kotakLog !== gridAbsen) kotakLog.style.display = 'none';
   if (gridAbsen) {
     gridAbsen.style.gridTemplateColumns = '1fr';
     gridAbsen.style.maxWidth = '540px';
@@ -142,6 +142,15 @@
     panelAdmin.appendChild(kotakQR);
     panelAdmin.appendChild(kotakLog);
   }
+
+  window.cetakQRCode = function () {
+    const alamatWeb = window.location.origin + '/#absensi-pegawai';
+    const dataQR = 'https://qrserver.com' + encodeURIComponent(alamatWeb);
+    const w = window.open('', '', 'width=500,height=620');
+    w.document.write('<div style="text-align:center;font-family:sans-serif;padding:30px;border:3px solid #047857;border-radius:16px;"><h2 style="color:#047857;">BLUD UPT PUSKESMAS KAJANG</h2><p>Jl. Pendidikan Kel. Tanah Jaya Kec. Kajang</p><hr style="margin:16px 0;" /><h3>SCAN QR CODE ABSENSI PEGAWAI</h3><img src="' + dataQR + '" style="width:220px;height:220px;margin:12px auto;" /><p style="font-weight:bold;color:#047857;">Kode Harian: KAJANG2026</p><p style="font-size:12px;color:#64748b;">Scan menggunakan Kamera HP, login dengan email & password pegawai, izinkan GPS, lalu foto selfie.</p></div>');
+    w.document.close();
+    setTimeout(() => w.print(), 700);
+  };
 
   perbaruiTampilanAuth();
 })();
