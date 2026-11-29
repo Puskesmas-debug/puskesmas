@@ -10,12 +10,12 @@
     header { background: #064e3b; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     header h1 { font-size: 18px; }
     header p { font-size: 12px; color: #a7f3d0; }
-    main { max-width: 1150px; margin: 28px auto; padding: 0 20px; }
+    main { max-width: 1180px; margin: 28px auto; padding: 0 20px; }
     .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; margin-bottom: 24px; }
     .login-box { max-width: 400px; margin: 60px auto; background: white; padding: 28px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #cbd5e1; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; margin-top: 12px; }
-    input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    .btn { border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; color: white; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn { border: none; padding: 9px 14px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; color: white; }
     .btn-hijau { background: #047857; width: 100%; margin-top: 16px; padding: 12px; font-size: 14px; }
     .btn-hijau:hover { background: #065f46; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
@@ -26,6 +26,9 @@
     .hidden { display: none !important; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .stat-item { background: white; padding: 18px; border-radius: 12px; border-left: 4px solid #047857; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    #modalEditOp { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    #modalEditOp.flex { display: flex; }
+    #modalEditOp > div { background: white; border-radius: 16px; max-width: 460px; width: 100%; padding: 24px; }
   </style>
 </head>
 <body>
@@ -42,7 +45,7 @@
 
   <div id="layarLoginOperator" class="login-box">
     <h2 style="font-size:20px;color:#0f172a;">Login Khusus Operator</h2>
-    <p style="font-size:13px;color:#64748b;margin-top:4px;">Masukkan kredensial pemilik/operator untuk memonitoring kehadiran pegawai.</p>
+    <p style="font-size:13px;color:#64748b;margin-top:4px;">Masukkan kredensial pemilik/operator untuk memonitoring & mengelola data pegawai.</p>
     <form onsubmit="prosesLoginOperator(event)">
       <label>Username / Email Operator</label>
       <input type="text" id="opUser" required placeholder="admin@puskesmaskajang.go.id" />
@@ -74,13 +77,13 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
           <h3 style="font-size:18px;">Monitoring Real-Time Absensi, Foto & Lokasi GPS Pegawai</h3>
-          <p style="font-size:13px;color:#64748b;">Seluruh aktivitas pegawai yang melakukan absensi melalui barcode terekam di sini.</p>
+          <p style="font-size:13px;color:#64748b;">Kelola, ubah jam/data kehadiran, atau hapus log khusus oleh Operator.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button onclick="muatDataMonitoring()" class="btn" style="background:#0284c7;">Refresh Data</button>
           <button onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
           <button onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
-          <button onclick="hapusLog()" class="btn" style="background:#dc2626;">Reset Log</button>
+          <button onclick="hapusSemuaLog()" class="btn" style="background:#dc2626;">Reset Semua Log</button>
         </div>
       </div>
 
@@ -92,7 +95,8 @@
               <th>Tanggal & Jam</th>
               <th>Identitas Pegawai</th>
               <th>Perangkat HP</th>
-              <th>Status Lokasi & Titik GPS</th>
+              <th>Status Lokasi & GPS</th>
+              <th>Aksi Operator</th>
             </tr>
           </thead>
           <tbody id="tbodyMonitoring"></tbody>
@@ -100,6 +104,47 @@
       </div>
     </div>
   </main>
+
+  <div id="modalEditOp">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:8px;">
+        <h3 style="font-size:17px;">Edit Data & Jam Kehadiran Pegawai</h3>
+        <button type="button" onclick="tutupModalEdit()" style="background:none;border:none;font-size:22px;cursor:pointer;">&times;</button>
+      </div>
+      <form onsubmit="simpanEditData(event)">
+        <input type="hidden" id="editIndex" />
+        <label>Nama Lengkap & Gelar Pegawai</label>
+        <input type="text" id="editNama" required />
+        <label>NIP / NRP BLUD</label>
+        <input type="text" id="editNip" required />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label>Tanggal (DD/MM/YYYY)</label>
+            <input type="text" id="editTanggal" required placeholder="29/11/2026" />
+          </div>
+          <div>
+            <label>Jam Kehadiran (HH.MM.SS)</label>
+            <input type="text" id="editJam" required placeholder="07.30.00" />
+          </div>
+        </div>
+        <label>Jenis Kehadiran</label>
+        <select id="editJenis">
+          <option value="ABSEN MASUK (Pagi)">ABSEN MASUK (Pagi)</option>
+          <option value="CEK KEBERADAAN (Siang)">CEK KEBERADAAN (Siang)</option>
+          <option value="ABSEN PULANG (Sore)">ABSEN PULANG (Sore)</option>
+        </select>
+        <label>Status Lokasi Kantor</label>
+        <select id="editSah">
+          <option value="true">Sah — Di Gedung Puskesmas</option>
+          <option value="false">Pelanggaran — Di Luar Kantor</option>
+        </select>
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button type="submit" class="btn" style="background:#047857;flex:1;padding:11px;">Simpan Perubahan</button>
+          <button type="button" onclick="tutupModalEdit()" class="btn" style="background:#64748b;padding:11px;">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>
     const OP_EMAIL = "admin@puskesmaskajang.go.id";
@@ -139,41 +184,3 @@
       document.getElementById('statTotalAkun').innerText = akuns.length;
       document.getElementById('statTotalAntrean').innerText = antrean.length;
 
-      const tb = document.getElementById('tbodyMonitoring');
-      if (logs.length === 0) {
-        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Belum ada pegawai yang mengirimkan data absensi.</td></tr>';
-        return;
-      }
-      tb.innerHTML = logs.map(i => `
-        <tr>
-          <td>${i.foto ? `<img src="${i.foto}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />` : '-'}</td>
-          <td><strong>${i.tanggal}</strong><br><small>Jam ${i.jam}</small></td>
-          <td><strong>${i.nama}</strong><br><small>NIP: ${i.nip}</small><br><span class="badge-buka" style="margin-top:4px;display:inline-block;">${i.jenis}</span></td>
-          <td><small>${i.perangkat}</small></td>
-          <td><span class="${i.sah ? 'badge-buka' : 'badge-pelanggaran'}">${i.statusLokasi}</span><br><small>${i.koordinat}</small> • <a href="${i.maps}" target="_blank" style="color:#0284c7;font-weight:bold;">Buka Maps</a></td>
-        </tr>
-      `).join('');
-    }
-
-    function downloadCSV() {
-      const logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
-      if (logs.length === 0) { alert('Belum ada data absensi!'); return; }
-      let csv = "Tanggal,Jam,Nama Pegawai,NIP,Jenis Absen,Perangkat HP,Status Lokasi,Koordinat GPS,Link Google Maps\n";
-      logs.forEach(r => { csv += `"${r.tanggal}","${r.jam}","${r.nama}","${r.nip}","${r.jenis}","${r.perangkat}","${r.statusLokasi}","${r.koordinat}","${r.maps}"\n`; });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `Monitoring_Absensi_Puskesmas_Kajang_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-    }
-
-    function hapusLog() {
-      if (confirm('Hapus seluruh log absensi?')) {
-        localStorage.removeItem('logAbsensiKajang');
-        muatDataMonitoring();
-      }
-    }
-
-    cekSesiOp();
-  </script>
-</body>
-</html>
