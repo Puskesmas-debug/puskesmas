@@ -25,25 +25,41 @@
       method: "POST",
       headers: HEADERS,
       body: JSON.stringify(payload)
-    }).catch(function () {});
+    })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.text().then(function (t) {
+            alert("Info Server: Gagal sinkron ke Cloud (" + res.status + "): " + t);
+          });
+        }
+      })
+      .catch(function (err) {
+        alert("Koneksi ke database terputus: " + err.message);
+      });
   }
 
-  // Tangkap otomatis setiap absensi baru yang disimpan dari HP pegawai
-  var origSetItem = localStorage.setItem;
-  localStorage.setItem = function (key, val) {
-    if (key === "logAbsensiKajang") {
-      try {
-        var lama = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        var baru = JSON.parse(val || "[]");
-        if (baru.length > lama.length && baru[0]) {
-          kirimKeSupabase(baru[0]);
-        }
-      } catch (e) {}
+  // Kaitkan langsung ke tombol Kirim Absensi di HP Pegawai
+  function kaitkanPengirim() {
+    var origProses = window.prosesAbsensiGPS;
+    if (typeof origProses === "function" && !origProses._terkaitCloud) {
+      var wrapped = function () {
+        var sebelum = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]").length;
+        origProses.apply(this, arguments);
+        setTimeout(function () {
+          var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+          if (sesudah.length > sebelum && sesudah[0]) {
+            kirimKeSupabase(sesudah[0]);
+          }
+        }, 400);
+      };
+      wrapped._terkaitCloud = true;
+      window.prosesAbsensiGPS = wrapped;
     }
-    origSetItem.apply(this, [key, val]);
-  };
+  }
+  kaitkanPengirim();
+  setTimeout(kaitkanPengirim, 1000);
 
-  // Sinkronisasi data dari Cloud Supabase ke layar Operator
+  // Tarik data dari Supabase ke layar Operator
   window.tarikDataCloudKajang = function (callback) {
     fetch(SB_URL + "?select=*&order=id.desc&limit=300", {
       method: "GET",
@@ -68,27 +84,22 @@
             sah: r.sah
           };
         });
-        origSetItem.apply(localStorage, ["logAbsensiKajang", JSON.stringify(mapped)]);
+        localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
         if (typeof callback === "function") callback(mapped);
       })
       .catch(function () {});
   };
 
-  // Jalankan tarik data otomatis saat halaman Operator dibuka
   if (window.location.pathname.indexOf("operator") !== -1) {
     window.tarikDataCloudKajang(function () {
-      if (typeof window.muatDataMonitoring === "function") {
-        window.muatDataMonitoring();
-      }
+      if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
     });
     setInterval(function () {
       if (sessionStorage.getItem("sesiOperatorKajang") === "true") {
         window.tarikDataCloudKajang(function () {
-          if (typeof window.muatDataMonitoring === "function") {
-            window.muatDataMonitoring();
-          }
+          if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
         });
       }
-    }, 10000);
+    }, 8000);
   }
 })();
