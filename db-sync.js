@@ -3,7 +3,6 @@
   var SB_KEY = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
   var HEADERS = {
     "apikey": SB_KEY,
-    "Authorization": "Bearer " + SB_KEY,
     "Content-Type": "application/json",
     "Prefer": "return=representation"
   };
