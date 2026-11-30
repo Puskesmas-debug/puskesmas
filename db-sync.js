@@ -25,20 +25,9 @@
       method: "POST",
       headers: HEADERS,
       body: JSON.stringify(payload)
-    })
-      .then(function (res) {
-        if (!res.ok) {
-          return res.text().then(function (t) {
-            alert("Info Server: Gagal sinkron ke Cloud (" + res.status + "): " + t);
-          });
-        }
-      })
-      .catch(function (err) {
-        alert("Koneksi ke database terputus: " + err.message);
-      });
+    }).catch(function () {});
   }
 
-  // Kaitkan langsung ke tombol Kirim Absensi di HP Pegawai
   function kaitkanPengirim() {
     var origProses = window.prosesAbsensiGPS;
     if (typeof origProses === "function" && !origProses._terkaitCloud) {
@@ -47,8 +36,8 @@
         origProses.apply(this, arguments);
         setTimeout(function () {
           var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-          if (sesudah.length > sebelum && sesudah[0]) {
-            kirimKeSupabase(sesudah[0]);
+          if (sesudah.length > sebelum && sesudah.length > 0) {
+            kirimKeSupabase(sesudah.slice(0, 1).pop());
           }
         }, 400);
       };
@@ -59,7 +48,19 @@
   kaitkanPengirim();
   setTimeout(kaitkanPengirim, 1000);
 
-  // Tarik data dari Supabase ke layar Operator
+  function perbaruiStatistikPegawaiUnik(rows) {
+    var elAkun = document.getElementById("statTotalAkun");
+    if (!elAkun || !Array.isArray(rows)) return;
+    var unikNip = {};
+    rows.forEach(function (r) {
+      var kunci = (r.nip || r.nama || "").trim();
+      if (kunci) unikNip[kunci] = true;
+    });
+    var jmlCloud = Object.keys(unikNip).length;
+    var jmlLokal = JSON.parse(localStorage.getItem("akunPegawaiKajang") || "[]").length;
+    elAkun.innerText = Math.max(jmlCloud, jmlLokal);
+  }
+
   window.tarikDataCloudKajang = function (callback) {
     fetch(SB_URL + "?select=*&order=id.desc&limit=300", {
       method: "GET",
@@ -86,11 +87,70 @@
         });
         localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
         if (typeof callback === "function") callback(mapped);
+        perbaruiStatistikPegawaiUnik(mapped);
       })
       .catch(function () {});
   };
 
   if (window.location.pathname.indexOf("operator") !== -1) {
+    // Sinkronkan Edit, Hapus, & Reset ke Server Supabase
+    var origSimpanEdit = window.simpanEditData;
+    if (typeof origSimpanEdit === "function") {
+      window.simpanEditData = function () {
+        var idx = parseInt(document.getElementById("editIndex").value, 10);
+        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var target = logs[idx];
+        origSimpanEdit.apply(this, arguments);
+        var logsBaru = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var updated = logsBaru[idx];
+        if (target && target.db_id && updated) {
+          fetch(SB_URL + "?id=eq." + target.db_id, {
+            method: "PATCH",
+            headers: HEADERS,
+            body: JSON.stringify({
+              nama: updated.nama,
+              nip: updated.nip,
+              tanggal: updated.tanggal,
+              jam: updated.jam,
+              jenis: updated.jenis,
+              status_lokasi: updated.statusLokasi,
+              sah: updated.sah
+            })
+          }).catch(function () {});
+        }
+      };
+    }
+
+    var origHapusSatu = window.hapusSatuData;
+    if (typeof origHapusSatu === "function") {
+      window.hapusSatuData = function (idx) {
+        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var target = logs[idx];
+        origHapusSatu.apply(this, arguments);
+        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        if (target && target.db_id && logsSesudah.length < logs.length) {
+          fetch(SB_URL + "?id=eq." + target.db_id, {
+            method: "DELETE",
+            headers: HEADERS
+          }).catch(function () {});
+        }
+      };
+    }
+
+    var origHapusSemua = window.hapusSemuaLog;
+    if (typeof origHapusSemua === "function") {
+      window.hapusSemuaLog = function () {
+        origHapusSemua.apply(this, arguments);
+        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        if (logsSesudah.length === 0) {
+          fetch(SB_URL + "?id=gt.0", {
+            method: "DELETE",
+            headers: HEADERS
+          }).catch(function () {});
+        }
+      };
+    }
+
     window.tarikDataCloudKajang(function () {
       if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
     });
