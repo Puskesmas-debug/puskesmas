@@ -235,3 +235,152 @@
   function renderStatusHpAktifDiTabel() {
     var tb = document.getElementById("tbodyMonitoring");
     if (!tb) return;
+    var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+    var trs = tb.querySelectorAll("tr");
+    var sekarang = Date.now();
+    var hariIni = tanggalHariIni();
+
+    for (var i = 0; i < trs.length; i++) {
+      var item = logs[i];
+      if (!item) continue;
+      var tds = trs[i].querySelectorAll("td");
+      if (tds.length < 4) continue;
+      var tdHp = tds.item(3);
+      if (tdHp.querySelector(".badge-hp-status")) continue;
+
+      var ts = ekstrakTimestampMaps(item.maps);
+      var selisihMenit = ts ? Math.floor((sekarang - ts) / 60000) : 999;
+      var badgeHtml = "";
+
+      if (item.tanggal !== hariIni) {
+        badgeHtml = '<div class="badge-hp-status" style="margin-top:5px;display:inline-block;background:#f1f5f9;color:#475569;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;">⚪ Sesi Hari Lalu</div>';
+      } else if (selisihMenit <= 5) {
+        badgeHtml = '<div class="badge-hp-status" style="margin-top:5px;display:inline-block;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:bold;">🟢 HP AKTIF (Live GPS)</div>';
+      } else if (selisihMenit <= 15) {
+        badgeHtml = '<div class="badge-hp-status" style="margin-top:5px;display:inline-block;background:#fef9c3;color:#854d0e;border:1px solid #fde047;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:bold;">🟡 Standby (' + selisihMenit + ' mnt lalu)</div>';
+      } else {
+        badgeHtml = '<div class="badge-hp-status" style="margin-top:5px;display:inline-block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:bold;">🔴 HP Offline / Web Ditutup</div>';
+      }
+      tdHp.insertAdjacentHTML("beforeend", badgeHtml);
+    }
+  }
+
+  window.tarikDataCloudKajang = function (callback) {
+    fetch(SB_URL + "?select=*&order=id.desc&limit=2000", {
+      method: "GET",
+      headers: HEADERS
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        var mapped = rows.map(function (r) {
+          return {
+            db_id: r.id,
+            tanggal: r.tanggal,
+            jam: r.jam,
+            nama: r.nama,
+            nip: r.nip,
+            jenis: r.jenis,
+            perangkat: r.perangkat,
+            statusLokasi: r.status_lokasi,
+            koordinat: r.koordinat,
+            maps: r.maps,
+            foto: r.foto,
+            sah: r.sah
+          };
+        });
+        localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
+        if (typeof callback === "function") callback(mapped);
+        perbaruiStatistikPegawaiUnik(mapped);
+        pasangFilterPencarian();
+        renderStatusHpAktifDiTabel();
+      })
+      .catch(function () {});
+  };
+
+  if (window.location.pathname.indexOf("operator") !== -1) {
+    var origMuat = window.muatDataMonitoring;
+    if (typeof origMuat === "function") {
+      window.muatDataMonitoring = function () {
+        origMuat.apply(this, arguments);
+        renderStatusHpAktifDiTabel();
+      };
+    }
+
+    var origSimpanEdit = window.simpanEditData;
+    if (typeof origSimpanEdit === "function") {
+      window.simpanEditData = function () {
+        var idx = parseInt(document.getElementById("editIndex").value, 10);
+        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var target = logs[idx];
+        origSimpanEdit.apply(this, arguments);
+        var logsBaru = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var updated = logsBaru[idx];
+        if (target && target.db_id && updated) {
+          fetch(SB_URL + "?id=eq." + target.db_id, {
+            method: "PATCH",
+            headers: HEADERS,
+            body: JSON.stringify({
+              nama: updated.nama,
+              nip: updated.nip,
+              tanggal: updated.tanggal,
+              jam: updated.jam,
+              jenis: updated.jenis,
+              status_lokasi: updated.statusLokasi,
+              sah: updated.sah
+            })
+          }).catch(function () {});
+        }
+      };
+    }
+
+    var origHapusSatu = window.hapusSatuData;
+    if (typeof origHapusSatu === "function") {
+      window.hapusSatuData = function (idx) {
+        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        var target = logs[idx];
+        origHapusSatu.apply(this, arguments);
+        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        if (target && target.db_id && logsSesudah.length < logs.length) {
+          fetch(SB_URL + "?id=eq." + target.db_id, {
+            method: "DELETE",
+            headers: HEADERS
+          }).catch(function () {});
+        }
+      };
+    }
+
+    var origHapusSemua = window.hapusSemuaLog;
+    if (typeof origHapusSemua === "function") {
+      window.hapusSemuaLog = function () {
+        origHapusSemua.apply(this, arguments);
+        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+        if (logsSesudah.length === 0) {
+          fetch(SB_URL + "?id=gt.0", {
+            method: "DELETE",
+            headers: HEADERS
+          }).catch(function () {});
+        }
+      };
+    }
+
+    window.tarikDataCloudKajang(function () {
+      if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
+    });
+    setInterval(function () {
+      if (sessionStorage.getItem("sesiOperatorKajang") === "true") {
+        window.tarikDataCloudKajang(function () {
+          if (typeof window.muatDataMonitoring === "function") {
+            var qNama = document.getElementById("cariPegawaiOp");
+            var qTgl = document.getElementById("filterTglOp");
+            if ((!qNama || !qNama.value) && (!qTgl || !qTgl.value)) {
+              window.muatDataMonitoring();
+            } else {
+              renderStatusHpAktifDiTabel();
+            }
+          }
+        });
+      }
+    }, 8000);
+  }
+})();
