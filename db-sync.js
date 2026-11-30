@@ -61,8 +61,38 @@
     elAkun.innerText = Math.max(jmlCloud, jmlLokal);
   }
 
+  function pasangFilterPencarian() {
+    var tb = document.getElementById("tbodyMonitoring");
+    if (!tb || document.getElementById("barFilterKajang")) return;
+    var table = tb.closest("table");
+    if (!table || !table.parentNode) return;
+
+    var bar = document.createElement("div");
+    bar.id = "barFilterKajang";
+    bar.className = "no-print";
+    bar.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;background:#f8fafc;padding:12px;border-radius:10px;border:1px solid #e2e8f0;";
+    bar.innerHTML =
+      '<input type="text" id="cariPegawaiOp" placeholder="🔍 Cari Nama atau NIP dari 200+ pegawai..." style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />' +
+      '<input type="text" id="filterTglOp" placeholder="📅 Filter Tanggal (misal: 30/11/2026)" style="width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />';
+    table.parentNode.insertBefore(bar, table);
+
+    function terapkanFilter() {
+      var qNama = (document.getElementById("cariPegawaiOp").value || "").toLowerCase();
+      var qTgl = (document.getElementById("filterTglOp").value || "").toLowerCase();
+      var trs = tb.querySelectorAll("tr");
+      for (var i = 0; i < trs.length; i++) {
+        var txt = (trs[i].textContent || "").toLowerCase();
+        var cocok = (!qNama || txt.indexOf(qNama) !== -1) && (!qTgl || txt.indexOf(qTgl) !== -1);
+        trs[i].style.display = cocok ? "" : "none";
+      }
+    }
+    document.getElementById("cariPegawaiOp").addEventListener("input", terapkanFilter);
+    document.getElementById("filterTglOp").addEventListener("input", terapkanFilter);
+  }
+
   window.tarikDataCloudKajang = function (callback) {
-    fetch(SB_URL + "?select=*&order=id.desc&limit=300", {
+    // Kapasitas dinaikkan ke 2.000 log untuk mendukung 200+ pegawai
+    fetch(SB_URL + "?select=*&order=id.desc&limit=2000", {
       method: "GET",
       headers: HEADERS
     })
@@ -88,12 +118,12 @@
         localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
         if (typeof callback === "function") callback(mapped);
         perbaruiStatistikPegawaiUnik(mapped);
+        pasangFilterPencarian();
       })
       .catch(function () {});
   };
 
   if (window.location.pathname.indexOf("operator") !== -1) {
-    // Sinkronkan Edit, Hapus, & Reset ke Server Supabase
     var origSimpanEdit = window.simpanEditData;
     if (typeof origSimpanEdit === "function") {
       window.simpanEditData = function () {
@@ -157,9 +187,15 @@
     setInterval(function () {
       if (sessionStorage.getItem("sesiOperatorKajang") === "true") {
         window.tarikDataCloudKajang(function () {
-          if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
+          if (typeof window.muatDataMonitoring === "function") {
+            var qNama = document.getElementById("cariPegawaiOp");
+            var qTgl = document.getElementById("filterTglOp");
+            if ((!qNama || !qNama.value) && (!qTgl || !qTgl.value)) {
+              window.muatDataMonitoring();
+            }
+          }
         });
       }
-    }, 8000);
+    }, 10000);
   }
 })();
