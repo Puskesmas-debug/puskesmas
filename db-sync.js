@@ -7,17 +7,55 @@
     "Prefer": "return=representation"
   };
 
+  var LAT_PKM = -5.3338827;
+  var LON_PKM = 120.3647477;
+
+  function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+    var R = 6371000;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function tanggalHariIni() {
+    var d = new Date();
+    var dd = ("0" + d.getDate()).slice(-2);
+    var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+    return dd + "/" + mm + "/" + d.getFullYear();
+  }
+
+  function formatJamMenit() {
+    var now = new Date();
+    return ("0" + now.getHours()).slice(-2) + "." + ("0" + now.getMinutes()).slice(-2);
+  }
+
+  // Simpan timestamp ping terakhir di kolom maps sebagai "|ts:1732948200000" agar tidak perlu ubah struktur tabel Supabase
+  function sisipTimestampMaps(mapsUrl) {
+    var base = (mapsUrl || "https://google.com").split("|ts:")[0];
+    return base + "|ts:" + Date.now();
+  }
+
+  function ekstrakTimestampMaps(mapsUrl) {
+    if (!mapsUrl || mapsUrl.indexOf("|ts:") === -1) return 0;
+    var bagian = mapsUrl.split("|ts:");
+    return parseInt(bagian[1], 10) || 0;
+  }
+
   function kirimKeSupabase(item) {
+    var mapsBersih = "https://google.com" + (item.koordinat || "-5.333883,120.364748").replace(/\s+/g, "");
     var payload = {
-      tanggal: item.tanggal || "",
+      tanggal: item.tanggal || tanggalHariIni(),
       jam: item.jam || "",
       nama: item.nama || "",
       nip: item.nip || "",
-      jenis: item.jenis || "",
+      jenis: "ABSEN HARIAN (Live Tracking)",
       perangkat: item.perangkat || "",
-      status_lokasi: item.statusLokasi || "",
+      status_lokasi: (item.statusLokasi || "Di Gedung Puskesmas") + " • Ping " + formatJamMenit(),
       koordinat: item.koordinat || "",
-      maps: item.maps || "",
+      maps: sisipTimestampMaps(mapsBersih),
       foto: item.foto || "",
       sah: item.sah !== false
     };
@@ -25,19 +63,122 @@
       method: "POST",
       headers: HEADERS,
       body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (Array.isArray(res) && res[0] && res[0].id) {
+          localStorage.setItem("sesiPantauKajang", JSON.stringify({
+            db_id: res[0].id,
+            tanggal: payload.tanggal,
+            nip: payload.nip
+          }));
+          mulaiLiveTrackingHP();
+        }
+      })
+      .catch(function () {});
+  }
+
+  // Pelacakan GPS Live (watchPosition tiap berpindah + heartbeat tiap 2 menit)
+  var watchId = null;
+  var heartbeatId = null;
+  var lastLat = null;
+  var lastLon = null;
+  var lastKirimMs = 0;
+
+  function kirimUpdatePosisi(lat, lon, paksa) {
+    var sesiRaw = localStorage.getItem("sesiPantauKajang");
+    if (!sesiRaw) return;
+    var sesi = JSON.parse(sesiRaw);
+    if (sesi.tanggal !== tanggalHariIni()) {
+      localStorage.removeItem("sesiPantauKajang");
+      if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+      if (heartbeatId) clearInterval(heartbeatId);
+      return;
+    }
+
+    var sekarang = Date.now();
+    // Batasi pengiriman minimal jeda 30 detik kecuali jarak berpindah > 25 meter
+    var pindahMeter = (lastLat !== null) ? hitungJarakMeter(lastLat, lastLon, lat, lon) : 999;
+    if (!paksa && pindahMeter < 25 && (sekarang - lastKirimMs) < 90000) return;
+
+    lastLat = lat;
+    lastLon = lon;
+    lastKirimMs = sekarang;
+
+    var jarak = hitungJarakMeter(LAT_PKM, LON_PKM, lat, lon);
+    var diKantor = jarak <= 80;
+    var waktuUpdate = formatJamMenit();
+    var koordinatStr = lat.toFixed(6) + ", " + lon.toFixed(6);
+    var mapsUrl = sisipTimestampMaps("https://google.com" + lat.toFixed(6) + "," + lon.toFixed(6));
+
+    var statusBaru = diKantor
+      ? "Di Gedung Puskesmas (" + jarak + "m) • Ping " + waktuUpdate
+      : "⚠️ KELUAR KANTOR (" + jarak + "m) • Ping " + waktuUpdate;
+
+    fetch(SB_URL + "?id=eq." + sesi.db_id, {
+      method: "PATCH",
+      headers: HEADERS,
+      body: JSON.stringify({
+        status_lokasi: statusBaru,
+        koordinat: koordinatStr,
+        maps: mapsUrl,
+        sah: diKantor
+      })
     }).catch(function () {});
   }
+
+  function tampilkanBannerLiveHP() {
+    var sec = document.getElementById("absensi-pegawai");
+    if (!sec || document.getElementById("bannerLiveHPKajang")) return;
+    var banner = document.createElement("div");
+    banner.id = "bannerLiveHPKajang";
+    banner.style.cssText = "max-width:540px;margin:0 auto 16px;background:#064e3b;color:#ecfdf5;padding:12px 16px;border-radius:12px;font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(6,78,59,0.2);";
+    banner.innerHTML = '<span style="display:inline-block;width:12px;height:12px;background:#22c55e;border-radius:50%;box-shadow:0 0 8px #22c55e;"></span><div><strong>STATUS HP AKTIF • LIVE GPS TERPANTAU</strong><br><small style="color:#a7f3d0;">Jangan tutup halaman ini selama jam kerja agar status HP tetap Aktif.</small></div>';
+    sec.insertBefore(banner, sec.firstChild.nextSibling);
+  }
+
+  function mulaiLiveTrackingHP() {
+    tampilkanBannerLiveHP();
+    if (navigator.geolocation && watchId === null) {
+      watchId = navigator.geolocation.watchPosition(function (pos) {
+        kirimUpdatePosisi(pos.coords.latitude, pos.coords.longitude, false);
+      }, function () {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 });
+    }
+    if (!heartbeatId) {
+      heartbeatId = setInterval(function () {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            kirimUpdatePosisi(pos.coords.latitude, pos.coords.longitude, true);
+          }, function () {}, { enableHighAccuracy: true, timeout: 10000 });
+        }
+      }, 120000); // Heartbeat tiap 2 menit agar status HP tetap hijau di Operator
+    }
+  }
+
+  try {
+    var cekSesi = JSON.parse(localStorage.getItem("sesiPantauKajang") || "null");
+    if (cekSesi && cekSesi.tanggal === tanggalHariIni()) {
+      mulaiLiveTrackingHP();
+    } else if (cekSesi) {
+      localStorage.removeItem("sesiPantauKajang");
+    }
+  } catch (e) {}
 
   function kaitkanPengirim() {
     var origProses = window.prosesAbsensiGPS;
     if (typeof origProses === "function" && !origProses._terkaitCloud) {
       var wrapped = function () {
+        var cekHariIni = JSON.parse(localStorage.getItem("sesiPantauKajang") || "null");
+        if (cekHariIni && cekHariIni.tanggal === tanggalHariIni()) {
+          alert("✅ Anda sudah Absen Hari Ini (" + cekHariIni.tanggal + "). Status HP & lokasi GPS Anda sedang terpantau otomatis.");
+          return;
+        }
         var sebelum = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]").length;
         origProses.apply(this, arguments);
         setTimeout(function () {
           var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
           if (sesudah.length > sebelum && sesudah.length > 0) {
-            kirimKeSupabase(sesudah.slice(0, 1).pop());
+            kirimKeSupabase(sesudah[0]);
           }
         }, 400);
       };
@@ -90,112 +231,7 @@
     document.getElementById("filterTglOp").addEventListener("input", terapkanFilter);
   }
 
-  window.tarikDataCloudKajang = function (callback) {
-    // Kapasitas dinaikkan ke 2.000 log untuk mendukung 200+ pegawai
-    fetch(SB_URL + "?select=*&order=id.desc&limit=2000", {
-      method: "GET",
-      headers: HEADERS
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (rows) {
-        if (!Array.isArray(rows)) return;
-        var mapped = rows.map(function (r) {
-          return {
-            db_id: r.id,
-            tanggal: r.tanggal,
-            jam: r.jam,
-            nama: r.nama,
-            nip: r.nip,
-            jenis: r.jenis,
-            perangkat: r.perangkat,
-            statusLokasi: r.status_lokasi,
-            koordinat: r.koordinat,
-            maps: r.maps,
-            foto: r.foto,
-            sah: r.sah
-          };
-        });
-        localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
-        if (typeof callback === "function") callback(mapped);
-        perbaruiStatistikPegawaiUnik(mapped);
-        pasangFilterPencarian();
-      })
-      .catch(function () {});
-  };
-
-  if (window.location.pathname.indexOf("operator") !== -1) {
-    var origSimpanEdit = window.simpanEditData;
-    if (typeof origSimpanEdit === "function") {
-      window.simpanEditData = function () {
-        var idx = parseInt(document.getElementById("editIndex").value, 10);
-        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        var target = logs[idx];
-        origSimpanEdit.apply(this, arguments);
-        var logsBaru = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        var updated = logsBaru[idx];
-        if (target && target.db_id && updated) {
-          fetch(SB_URL + "?id=eq." + target.db_id, {
-            method: "PATCH",
-            headers: HEADERS,
-            body: JSON.stringify({
-              nama: updated.nama,
-              nip: updated.nip,
-              tanggal: updated.tanggal,
-              jam: updated.jam,
-              jenis: updated.jenis,
-              status_lokasi: updated.statusLokasi,
-              sah: updated.sah
-            })
-          }).catch(function () {});
-        }
-      };
-    }
-
-    var origHapusSatu = window.hapusSatuData;
-    if (typeof origHapusSatu === "function") {
-      window.hapusSatuData = function (idx) {
-        var logs = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        var target = logs[idx];
-        origHapusSatu.apply(this, arguments);
-        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        if (target && target.db_id && logsSesudah.length < logs.length) {
-          fetch(SB_URL + "?id=eq." + target.db_id, {
-            method: "DELETE",
-            headers: HEADERS
-          }).catch(function () {});
-        }
-      };
-    }
-
-    var origHapusSemua = window.hapusSemuaLog;
-    if (typeof origHapusSemua === "function") {
-      window.hapusSemuaLog = function () {
-        origHapusSemua.apply(this, arguments);
-        var logsSesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-        if (logsSesudah.length === 0) {
-          fetch(SB_URL + "?id=gt.0", {
-            method: "DELETE",
-            headers: HEADERS
-          }).catch(function () {});
-        }
-      };
-    }
-
-    window.tarikDataCloudKajang(function () {
-      if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
-    });
-    setInterval(function () {
-      if (sessionStorage.getItem("sesiOperatorKajang") === "true") {
-        window.tarikDataCloudKajang(function () {
-          if (typeof window.muatDataMonitoring === "function") {
-            var qNama = document.getElementById("cariPegawaiOp");
-            var qTgl = document.getElementById("filterTglOp");
-            if ((!qNama || !qNama.value) && (!qTgl || !qTgl.value)) {
-              window.muatDataMonitoring();
-            }
-          }
-        });
-      }
-    }, 10000);
-  }
-})();
+  // Sisipkan Lencana Status HP Aktif (Online / Standby / Offline) di Kolom Perangkat HP pada Tabel Operator
+  function renderStatusHpAktifDiTabel() {
+    var tb = document.getElementById("tbodyMonitoring");
+    if (!tb) return;
