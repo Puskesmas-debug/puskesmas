@@ -561,34 +561,26 @@
   } else {
     pasangLogoResmiPuskesmas();
   }
-  // Pindahkan Peta ke dalam wadah tab Beranda agar otomatis hilang di menu lain
+  // Tampilkan Peta Lokasi hanya ketika tab "Beranda" aktif
   (function aturPetaKhususBeranda() {
     function cekTampilanPeta() {
       var kartuPeta = document.getElementById("kartuMapsKajang");
       if (!kartuPeta) return;
-
-      var h1Beranda = null;
-      var semuaJudul = document.querySelectorAll("h1, h2");
-      for (var i = 0; i < semuaJudul.length; i++) {
-        if ((semuaJudul[i].textContent || "").indexOf("Layanan Kesehatan") !== -1 ||
-            (semuaJudul[i].textContent || "").indexOf("Miniatur Gedung 3D") !== -1) {
-          h1Beranda = semuaJudul[i];
-          break;
-        }
-      }
-
-      var tabBerandaAktif = h1Beranda && h1Beranda.offsetParent !== null && h1Beranda.getBoundingClientRect().height > 0;
-      kartuPeta.style.display = tabBerandaAktif ? "block" : "none";
+      var kanvas3d = document.querySelector("canvas");
+      var sedangDiBeranda = kanvas3d && kanvas3d.offsetParent !== null;
+      kartuPeta.style.display = sedangDiBeranda ? "block" : "none";
     }
 
-    document.addEventListener("click", function () {
-      setTimeout(cekTampilanPeta, 50);
-      setTimeout(cekTampilanPeta, 200);
+    document.addEventListener("click", function (e) {
+      var tombolMenu = e.target && e.target.closest("button, a");
+      if (tombolMenu) {
+        setTimeout(cekTampilanPeta, 80);
+      }
     });
     window.addEventListener("hashchange", function () {
-      setTimeout(cekTampilanPeta, 50);
+      setTimeout(cekTampilanPeta, 80);
     });
-    setInterval(cekTampilanPeta, 400);
+    setTimeout(cekTampilanPeta, 600);
   })();
 
 })();
