@@ -623,4 +623,62 @@
   } else {
     perbaruiJadwalPoliKajang();
   }
+    // Bebaskan Beranda, Antrean Online, Jadwal Poli & Cek Gizi untuk umum; kunci Login hanya di tab Absensi Pegawai
+  (function aturLoginKhususTabAbsensi() {
+    if (window.location.pathname.indexOf("operator") !== -1) return;
+
+    function sembunyikanLayarLogin() {
+      var overlay = document.getElementById("overlayLoginPegawai") || document.getElementById("modalLoginKajang");
+      if (overlay) {
+        overlay.style.display = "none";
+      } else {
+        var semuaDiv = document.querySelectorAll("div");
+        for (var i = 0; i < semuaDiv.length; i++) {
+          var el = semuaDiv[i];
+          var gaya = window.getComputedStyle(el);
+          if (gaya.position === "fixed" && parseInt(gaya.zIndex || "0", 10) >= 999 &&
+              (el.textContent || "").indexOf("Login Pegawai") !== -1) {
+            el.style.display = "none";
+          }
+        }
+      }
+    }
+
+    function tampilkanLayarLogin() {
+      if (localStorage.getItem("pegawaiAktifKajang")) return;
+      var semuaDiv = document.querySelectorAll("div");
+      for (var i = 0; i < semuaDiv.length; i++) {
+        var el = semuaDiv[i];
+        if ((el.id === "overlayLoginPegawai" || el.id === "modalLoginKajang") ||
+            (el.style.position === "fixed" && (el.textContent || "").indexOf("Login Pegawai") !== -1)) {
+          el.style.display = "flex";
+        }
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(sembunyikanLayarLogin, 60);
+      });
+    } else {
+      setTimeout(sembunyikanLayarLogin, 60);
+    }
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest("button, a");
+      if (!btn) return;
+      var teks = (btn.textContent || "").trim();
+      if (teks.indexOf("Absensi Pegawai") !== -1 || teks.indexOf("Absensi") !== -1) {
+        setTimeout(tampilkanLayarLogin, 60);
+      } else if (
+        teks.indexOf("Beranda") !== -1 ||
+        teks.indexOf("Antrean Online") !== -1 ||
+        teks.indexOf("Jadwal Poli") !== -1 ||
+        teks.indexOf("Cek Gizi") !== -1
+      ) {
+        sembunyikanLayarLogin();
+      }
+    }, true);
+  })();
+
 })();
