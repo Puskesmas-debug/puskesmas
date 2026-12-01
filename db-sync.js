@@ -488,5 +488,45 @@
       }
     }, true);
   })();
+  // Ubah label "ABSEN HARIAN" menjadi keterangan waktu otomatis (Pagi / Siang / Sore / Malam)
+  function formatLabelWaktuOtomatis() {
+    if (window.location.pathname.indexOf("operator") === -1) return;
+    var tb = document.getElementById("tbodyMonitoring");
+    if (!tb) return;
 
+    var baris = tb.querySelectorAll("tr");
+    for (var i = 0; i < baris.length; i++) {
+      var tr = baris[i];
+      var teksBaris = tr.textContent || "";
+      var matchJam = teksBaris.match(/Jam\s*(\d{1,2})[:.](\d{2})/i);
+      if (!matchJam) continue;
+
+      var jam24 = parseInt(matchJam.slice(1, 2).pop(), 10);
+      var ketWaktu = "";
+      var jam12 = jam24 % 12;
+      if (jam12 === 0) jam12 = 12;
+
+      if (jam24 >= 5 && jam24 <= 10) {
+        ketWaktu = "ABSEN PAGI (Jam " + jam12 + " Pagi)";
+      } else if (jam24 >= 11 && jam24 <= 14) {
+        ketWaktu = "ABSEN SIANG (Jam " + jam12 + " Siang)";
+      } else if (jam24 >= 15 && jam24 <= 17) {
+        ketWaktu = "ABSEN SORE (Jam " + jam12 + " Sore)";
+      } else {
+        ketWaktu = "ABSEN MALAM (Jam " + jam12 + " Malam)";
+      }
+
+      var elemenDalam = tr.querySelectorAll("span, div, badge");
+      for (var j = 0; j < elemenDalam.length; j++) {
+        var el = elemenDalam[j];
+        if (el.children.length === 0 && el.textContent.indexOf("ABSEN HARIAN") !== -1) {
+          el.textContent = ketWaktu;
+        }
+      }
+    }
+  }
+
+  if (window.location.pathname.indexOf("operator") !== -1) {
+    setInterval(formatLabelWaktuOtomatis, 800);
+  }
 })();
