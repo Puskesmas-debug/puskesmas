@@ -561,4 +561,26 @@
   } else {
     pasangLogoResmiPuskesmas();
   }
+  // Tampilkan Peta Lokasi hanya ketika tab "Beranda" aktif
+  (function aturPetaKhususBeranda() {
+    function cekTampilanPeta() {
+      var kartuPeta = document.getElementById("kartuMapsKajang");
+      if (!kartuPeta) return;
+      var kanvas3d = document.querySelector("canvas");
+      var sedangDiBeranda = kanvas3d && kanvas3d.offsetParent !== null;
+      kartuPeta.style.display = sedangDiBeranda ? "block" : "none";
+    }
+
+    document.addEventListener("click", function (e) {
+      var tombolMenu = e.target && e.target.closest("button, a");
+      if (tombolMenu) {
+        setTimeout(cekTampilanPeta, 80);
+      }
+    });
+    window.addEventListener("hashchange", function () {
+      setTimeout(cekTampilanPeta, 80);
+    });
+    setTimeout(cekTampilanPeta, 600);
+  })();
+
 })();
