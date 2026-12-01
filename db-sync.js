@@ -428,11 +428,14 @@
       var lng = 120.3647477;
       var map = window.L.map("petaInteraktifKajang").setView([lat, lng], 16);
 
-        window.L.tileLayer(["https", "{s}.basemaps.cartocdn.com", "dark_all", "{z}", "{x}", "{y}{r}.png"].join("/").replace("https/", "https://"), {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
-        subdomains: "abcd",
-        maxZoom: 19
+      window.L.tileLayer(["https", "{s}.tile.openstreetmap.org", "{z}", "{x}", "{y}.png"].join("/").replace("https/", "https://"), {
+        attribution: "&copy; OpenStreetMap",
+        maxZoom: 19,
+        className: "peta-gelap-kajang"
       }).addTo(map);
+      var gayaGelap = document.createElement("style");
+      gayaGelap.textContent = ".peta-gelap-kajang { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }";
+      document.head.appendChild(gayaGelap);
 
       var marker = window.L.marker([lat, lng]).addTo(map);
       marker.bindPopup(
