@@ -392,7 +392,7 @@
     var kotak3d = kanvas3d ? kanvas3d.closest("section, div[style*='border-radius'], .card") : null;
     var targetWadah = (kotak3d && kotak3d.parentNode) ? kotak3d.parentNode : document.querySelector("main") || document.body;
 
-    var linkMaps = "https" + "://://google.com";
+    var linkMaps = ["https", "://google.com", "maps", "search", "?api=1&query=-5.3338827,120.3647477"].join("/").replace("https/", "https://");
 
     var seksiMaps = document.createElement("div");
     seksiMaps.id = "kartuMapsKajang";
@@ -417,18 +417,18 @@
 
     var cssLeaflet = document.createElement("link");
     cssLeaflet.rel = "stylesheet";
-    cssLeaflet.href = "https" + "://://unpkg.com";
+    cssLeaflet.href = ["https", "unpkg.com", "leaflet@1.9.4", "dist", "leaflet.css"].join("/").replace("https/", "https://");
     document.head.appendChild(cssLeaflet);
 
     var jsLeaflet = document.createElement("script");
-    jsLeaflet.src = "https" + "://://unpkg.com";
+    jsLeaflet.src = ["https", "unpkg.com", "leaflet@1.9.4", "dist", "leaflet.js"].join("/").replace("https/", "https://");
     jsLeaflet.onload = function () {
       if (!window.L) return;
       var lat = -5.3338827;
       var lng = 120.3647477;
       var map = window.L.map("petaInteraktifKajang").setView([lat, lng], 16);
 
-      window.L.tileLayer("https" + "://{s}://{z}/{x}/{y}{r}.png", {
+        window.L.tileLayer(["https", "{s}.basemaps.cartocdn.com", "dark_all", "{z}", "{x}", "{y}{r}.png"].join("/").replace("https/", "https://"), {
         attribution: "&copy; OpenStreetMap &copy; CARTO",
         subdomains: "abcd",
         maxZoom: 19
