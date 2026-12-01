@@ -358,7 +358,7 @@
         if (logsSesudah.length === 0) {
           fetch(SB_URL + "?id=gt.0", {
             method: "DELETE",
-            headers: HEADERS
+            headers: HEADERSZ
           }).catch(function () {});
         }
       };
@@ -406,7 +406,7 @@
         '<a href="https://google.com" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(16,185,129,0.35);">🧭 Petunjuk Arah Google Maps</a>' +
       '</div>' +
       '<div style="position:relative;border-radius:14px;overflow:hidden;border:2px solid #334155;height:340px;background:#0f172a;">' +
-        '<iframe title="Peta BLUD UPT Puskesmas Kajang" src="https://google.com" width="100%" height="100%" style="border:0;filter:invert(90%) hue-rotate(180deg) contrast(95%);" allowfullscreen="" loading="lazy"></iframe>' +
+     '<iframe title="Peta BLUD UPT Puskesmas Kajang" src="https://openstreetmap.org" width="100%" height="100%" style="border:0;filter:invert(92%) hue-rotate(180deg) brightness(95%) contrast(92%);" loading="lazy"></iframe>' +
       '</div>';
 
     if (kotak3d && kotak3d.nextSibling) {
