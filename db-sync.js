@@ -680,5 +680,43 @@
       }
     }, true);
   })();
+  // Tambahkan keterangan Khusus Pegawai & tombol Kembali ke Beranda pada kotak login
+  (function lengkapiPeringatanLoginPegawai() {
+    if (window.location.pathname.indexOf("operator") !== -1) return;
+
+    function pasangInfoKhususPegawai() {
+      var semuaDiv = document.querySelectorAll("div");
+      for (var i = 0; i < semuaDiv.length; i++) {
+        var el = semuaDiv[i];
+        if ((el.id === "overlayLoginPegawai" || el.id === "modalLoginKajang") ||
+            (el.style.position === "fixed" && (el.textContent || "").indexOf("Login Pegawai") !== -1)) {
+          var kartu = el.querySelector("div");
+          if (kartu && !document.getElementById("infoKhususStafKajang")) {
+            var info = document.createElement("div");
+            info.id = "infoKhususStafKajang";
+            info.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:center;";
+            info.innerHTML =
+              '<p style="margin:0 0 8px;font-size:11px;color:#b45309;font-weight:bold;">⚠️ Halaman ini khusus staf BLUD UPT Puskesmas Kajang.<br>Pasien umum tidak perlu login untuk mendaftar berobat.</p>' +
+              '<button type="button" id="btnBatalLoginKajang" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">← Kembali ke Layanan Pasien</button>';
+            kartu.appendChild(info);
+
+            document.getElementById("btnBatalLoginKajang").onclick = function () {
+              el.style.display = "none";
+              var tombolMenu = document.querySelectorAll("button, a");
+              for (var j = 0; j < tombolMenu.length; j++) {
+                if ((tombolMenu[j].textContent || "").trim() === "Beranda") {
+                  tombolMenu[j].click();
+                  break;
+                }
+              }
+            };
+          }
+          break;
+        }
+      }
+    }
+
+    setTimeout(pasangInfoKhususPegawai, 250);
+  })();
 
 })();
