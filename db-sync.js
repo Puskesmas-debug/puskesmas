@@ -488,7 +488,7 @@
       }
     }, true);
   })();
-  // Ubah label "ABSEN HARIAN" menjadi keterangan waktu otomatis (Pagi / Siang / Sore / Malam)
+  // Ubah label "ABSEN HARIAN" menjadi keterangan waktu otomatis tanpa berkedip
   function formatLabelWaktuOtomatis() {
     if (window.location.pathname.indexOf("operator") === -1) return;
     var tb = document.getElementById("tbodyMonitoring");
@@ -502,10 +502,10 @@
       if (!matchJam) continue;
 
       var jam24 = parseInt(matchJam.slice(1, 2).pop(), 10);
-      var ketWaktu = "";
       var jam12 = jam24 % 12;
       if (jam12 === 0) jam12 = 12;
 
+      var ketWaktu = "";
       if (jam24 >= 5 && jam24 <= 10) {
         ketWaktu = "ABSEN PAGI (Jam " + jam12 + " Pagi)";
       } else if (jam24 >= 11 && jam24 <= 14) {
@@ -527,6 +527,13 @@
   }
 
   if (window.location.pathname.indexOf("operator") !== -1) {
-    setInterval(formatLabelWaktuOtomatis, 800);
+    var origMuatMonitoring = window.muatDataMonitoring;
+    if (typeof origMuatMonitoring === "function") {
+      window.muatDataMonitoring = function () {
+        origMuatMonitoring.apply(this, arguments);
+        formatLabelWaktuOtomatis();
+      };
+    }
+    formatLabelWaktuOtomatis();
   }
 })();
