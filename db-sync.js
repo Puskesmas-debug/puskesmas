@@ -582,5 +582,45 @@
     });
     setTimeout(cekTampilanPeta, 600);
   })();
+  // Tampilkan Jadwal Pelayanan Pasien Tanpa Nama Dokter (UGD & KIA 24 Jam, Poli Lain 08.00 - 12.00 WITA)
+  function perbaruiJadwalPoliKajang() {
+    var layananPasien = {
+      "Poli Umum": "Pemeriksaan Umum & Rawat Jalan",
+      "Poli Gigi & Mulut": "Pemeriksaan & Perawatan Gigi",
+      "Poli KIA / Ibu & Anak": "Persalinan, Ibu Hamil, Anak & KB",
+      "Poli Lansia & PTM": "Pemeriksaan Lansia & Penyakit Tidak Menular",
+      "Unit Gawat Darurat (UGD)": "Penanganan Kegawatdaruratan Medis"
+    };
 
+    var headerTabel = document.querySelectorAll("table th");
+    for (var h = 0; h < headerTabel.length; h++) {
+      if ((headerTabel.item(h).textContent || "").indexOf("Dokter") !== -1) {
+        headerTabel.item(h).textContent = "Pelayanan Pasien";
+      }
+    }
+
+    var barisJadwal = document.querySelectorAll("table tr");
+    for (var i = 0; i < barisJadwal.length; i++) {
+      var kolom = barisJadwal[i].querySelectorAll("td");
+      if (kolom.length >= 4) {
+        var namaPoli = (kolom.item(0).textContent || "").trim();
+        if (layananPasien[namaPoli]) {
+          kolom.item(1).textContent = layananPasien[namaPoli];
+
+          if (namaPoli.indexOf("UGD") !== -1 || namaPoli.indexOf("KIA") !== -1) {
+            kolom.item(2).textContent = "24 Jam Nonstop";
+            kolom.item(3).innerHTML = '<span style="background:#dcfce7;color:#166534;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:bold;">SIAGA 24 JAM</span>';
+          } else {
+            kolom.item(2).textContent = "08.00 - 12.00 WITA";
+          }
+        }
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", perbaruiJadwalPoliKajang);
+  } else {
+    perbaruiJadwalPoliKajang();
+  }
 })();
