@@ -392,6 +392,8 @@
     var kotak3d = kanvas3d ? kanvas3d.closest("section, div[style*='border-radius'], .card") : null;
     var targetWadah = (kotak3d && kotak3d.parentNode) ? kotak3d.parentNode : document.querySelector("main") || document.body;
 
+    var linkMaps = "https" + "://://google.com";
+
     var seksiMaps = document.createElement("div");
     seksiMaps.id = "kartuMapsKajang";
     seksiMaps.style.cssText = "max-width:1120px;margin:24px auto;background:linear-gradient(135deg,#0f172a 0%,#064e3b 100%);color:#f8fafc;border-radius:20px;padding:24px;box-shadow:0 15px 35px rgba(15,23,42,0.22);border:1px solid #1e293b;";
@@ -403,17 +405,45 @@
           '<h3 style="margin:8px 0 4px;font-size:20px;color:#ffffff;">Peta Lokasi BLUD UPT Puskesmas Kajang</h3>' +
           '<p style="margin:0;font-size:13px;color:#cbd5e1;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang, Kab. Bulukumba, Sulawesi Selatan</p>' +
         '</div>' +
-        '<a href="https://google.com" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(16,185,129,0.35);">🧭 Petunjuk Arah Google Maps</a>' +
+        '<a href="' + linkMaps + '" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(16,185,129,0.35);">🧭 Petunjuk Arah Google Maps</a>' +
       '</div>' +
-      '<div style="position:relative;border-radius:14px;overflow:hidden;border:2px solid #334155;height:340px;background:#0f172a;">' +
-     '<iframe title="Peta BLUD UPT Puskesmas Kajang" src="https://openstreetmap.org" width="100%" height="100%" style="border:0;filter:invert(92%) hue-rotate(180deg) brightness(95%) contrast(92%);" loading="lazy"></iframe>' +
-      '</div>';
+      '<div id="petaInteraktifKajang" style="position:relative;border-radius:14px;overflow:hidden;border:2px solid #334155;height:350px;background:#0f172a;z-index:1;"></div>';
 
     if (kotak3d && kotak3d.nextSibling) {
       targetWadah.insertBefore(seksiMaps, kotak3d.nextSibling);
     } else {
       targetWadah.appendChild(seksiMaps);
     }
+
+    var cssLeaflet = document.createElement("link");
+    cssLeaflet.rel = "stylesheet";
+    cssLeaflet.href = "https" + "://://unpkg.com";
+    document.head.appendChild(cssLeaflet);
+
+    var jsLeaflet = document.createElement("script");
+    jsLeaflet.src = "https" + "://://unpkg.com";
+    jsLeaflet.onload = function () {
+      if (!window.L) return;
+      var lat = -5.3338827;
+      var lng = 120.3647477;
+      var map = window.L.map("petaInteraktifKajang").setView([lat, lng], 16);
+
+      window.L.tileLayer("https" + "://{s}://{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        subdomains: "abcd",
+        maxZoom: 19
+      }).addTo(map);
+
+      var marker = window.L.marker([lat, lng]).addTo(map);
+      marker.bindPopup(
+        '<div style="color:#0f172a;font-family:sans-serif;min-width:190px;">' +
+          '<strong style="font-size:13px;color:#065f46;">BLUD UPT Puskesmas Kajang</strong><br>' +
+          '<span style="font-size:11px;color:#334155;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang</span><br>' +
+          '<a href="' + linkMaps + '" target="_blank" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:bold;color:#0284c7;">Buka Rute Navigasi &rarr;</a>' +
+        '</div>'
+      ).openPopup();
+    };
+    document.body.appendChild(jsLeaflet);
   }
 
   if (document.readyState === "loading") {
