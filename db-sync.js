@@ -718,27 +718,13 @@ SS(function () {
 
     setTimeout(pasangInfoKhususPegawai, 250);
   })();
-  // Draf Pasien Antrean Online (Tersinkron Supabase Real-Time antar HP + Privasi Hanya Operator)
+  // Draf Pasien Antrean Online (Tersinkron Supabase + Privasi Hanya Operator)
   (function pasangDaftarAntreanOnline() {
     if (window.location.pathname.indexOf("operator") !== -1) return;
 
     var proto = ["https", ""].join(":") + ["", ""].join("/");
     var sbUrl = proto + "xbsxncpvhpxxrlmchhzh.supabase.co";
     var sbKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhic3huY3B2aHB4eHJsbWNoaHpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NTU2NDAsImV4cCI6MjA5MDUzMTY0MH0.K30zU0W6lU7yB85L6_j6P5S5y_k5_5E5_5E5_5E5_5E";
-
-    function ambilKredensialSb() {
-      var metas = document.querySelectorAll("script");
-      var teksSemua = "";
-      for (var i = 0; i < metas.length; i++) {
-        teksSemua += "\n" + (metas.item(i).textContent || "");
-      }
-      var mUrl = teksSemua.match(/https:\/\/[a-z0-9]+\.supabase\.co/i);
-      var mKey = teksSemua.match(/eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/);
-      return {
-        url: mUrl ? mUrl.shift() : sbUrl,
-        key: mKey ? mKey.shift() : sbKey
-      };
-    }
 
     function cekStatusOperatorLogin() {
       var kunciSesi = ["operatorAktifKajang", "isOperatorLoggedIn", "operatorLogin", "adminKajangLogin", "sesiOperator"];
@@ -765,12 +751,10 @@ SS(function () {
     function simpanLokal(data) {
       localStorage.setItem(dapatkanKunciHariIni(), JSON.stringify(data));
     }
-
     function sinkronDariSupabase(callback) {
-      var cfg = ambilKredensialSb();
-      var endpoint = cfg.url + "/rest/v1/antrean_kajang?select=*&order=id.desc&limit=100";
+      var endpoint = sbUrl + "/rest/v1/antrean_kajang?select=*&order=id.desc&limit=100";
       fetch(endpoint, {
-        headers: { "apikey": cfg.key, "Authorization": "Bearer " + cfg.key }
+        headers: { "apikey": sbKey, "Authorization": "Bearer " + sbKey }
       })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (rows) {
@@ -842,10 +826,9 @@ SS(function () {
 
           if (kodeDel.indexOf("sb_") === 0) {
             var idRow = kodeDel.replace("sb_", "");
-            var cfg = ambilKredensialSb();
-            fetch(cfg.url + "/rest/v1/antrean_kajang?id=eq." + idRow, {
+            fetch(sbUrl + "/rest/v1/antrean_kajang?id=eq." + idRow, {
               method: "DELETE",
-              headers: { "apikey": cfg.key, "Authorization": "Bearer " + cfg.key }
+              headers: { "apikey": sbKey, "Authorization": "Bearer " + sbKey }
             }).then(function () {
               sinkronDariSupabase(gambarBarisTabel);
             });
@@ -871,7 +854,6 @@ SS(function () {
       gambarBarisTabel(muatLokal());
       sinkronDariSupabase(gambarBarisTabel);
     }
-
     function inisialisasiKotakDaftar() {
       var judulAntrean = null;
       var semuaH2 = document.querySelectorAll("h1, h2, h3");
@@ -915,7 +897,7 @@ SS(function () {
         '</div>' +
         '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;">' +
           '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
-         '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
+            '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
               '<tr>' +
                 '<th style="padding:10px 12px;">No. Antrean</th>' +
                 '<th style="padding:10px 12px;">Nama Pasien</th>' +
@@ -970,13 +952,12 @@ SS(function () {
       daftar.unshift(entriBaru);
       simpanLokal(daftar);
 
-      var cfg = ambilKredensialSb();
-      fetch(cfg.url + "/rest/v1/antrean_kajang", {
+      fetch(sbUrl + "/rest/v1/antrean_kajang", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": cfg.key,
-          "Authorization": "Bearer " + cfg.key,
+          "apikey": sbKey,
+          "Authorization": "Bearer " + sbKey,
           "Prefer": "return=minimal"
         },
         body: JSON.stringify(entriBaru)
@@ -1035,5 +1016,3 @@ SS(function () {
     }
     setInterval(renderTabelAntrean, 4000);
   })();
-
-})();
