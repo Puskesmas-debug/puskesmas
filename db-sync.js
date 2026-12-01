@@ -718,23 +718,37 @@ SS(function () {
 
     setTimeout(pasangInfoKhususPegawai, 250);
   })();
-  // Draf Pasien Antrean Online (Alamat, Tanggal, Jam, Lokasi GPS & Hapus) - PRIVASI PENUH HANYA UNTUK OPERATOR LOGIN
+  // Draf Pasien Antrean Online (Tersinkron Supabase Real-Time antar HP + Privasi Hanya Operator)
   (function pasangDaftarAntreanOnline() {
     if (window.location.pathname.indexOf("operator") !== -1) return;
+
+    var proto = ["https", ""].join(":") + ["", ""].join("/");
+    var sbUrl = proto + "xbsxncpvhpxxrlmchhzh.supabase.co";
+    var sbKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhic3huY3B2aHB4eHJsbWNoaHpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NTU2NDAsImV4cCI6MjA5MDUzMTY0MH0.K30zU0W6lU7yB85L6_j6P5S5y_k5_5E5_5E5_5E5_5E";
+
+    function ambilKredensialSb() {
+      var metas = document.querySelectorAll("script");
+      var teksSemua = "";
+      for (var i = 0; i < metas.length; i++) {
+        teksSemua += "\n" + (metas.item(i).textContent || "");
+      }
+      var mUrl = teksSemua.match(/https:\/\/[a-z0-9]+\.supabase\.co/i);
+      var mKey = teksSemua.match(/eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/);
+      return {
+        url: mUrl ? mUrl.shift() : sbUrl,
+        key: mKey ? mKey.shift() : sbKey
+      };
+    }
 
     function cekStatusOperatorLogin() {
       var kunciSesi = ["operatorAktifKajang", "isOperatorLoggedIn", "operatorLogin", "adminKajangLogin", "sesiOperator"];
       for (var i = 0; i < kunciSesi.length; i++) {
-        if (localStorage.getItem(kunciSesi[i]) || sessionStorage.getItem(kunciSesi[i])) {
-          return true;
-        }
+        if (localStorage.getItem(kunciSesi[i]) || sessionStorage.getItem(kunciSesi[i])) return true;
       }
       for (var j = 0; j < localStorage.length; j++) {
         var k = (localStorage.key(j) || "").toLowerCase();
         var v = (localStorage.getItem(localStorage.key(j)) || "").toLowerCase();
-        if (k.indexOf("operator") !== -1 && v && v !== "false" && v !== "null" && v !== "0") {
-          return true;
-        }
+        if (k.indexOf("operator") !== -1 && v && v !== "false" && v !== "null" && v !== "0") return true;
       }
       return false;
     }
@@ -744,27 +758,41 @@ SS(function () {
       return "daftarAntreanKajang_" + d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
     }
 
-    function muatDaftarAntrean() {
-      try {
-        return JSON.parse(localStorage.getItem(dapatkanKunciHariIni()) || "[]");
-      } catch (e) {
-        return [];
-      }
+    function muatLokal() {
+      try { return JSON.parse(localStorage.getItem(dapatkanKunciHariIni()) || "[]"); } catch (e) { return []; }
     }
 
-    function simpanDaftarAntrean(data) {
+    function simpanLokal(data) {
       localStorage.setItem(dapatkanKunciHariIni(), JSON.stringify(data));
     }
 
-    function renderTabelAntrean() {
+    function sinkronDariSupabase(callback) {
+      var cfg = ambilKredensialSb();
+      var endpoint = cfg.url + "/rest/v1/antrean_kajang?select=*&order=id.desc&limit=100";
+      fetch(endpoint, {
+        headers: { "apikey": cfg.key, "Authorization": "Bearer " + cfg.key }
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (Array.isArray(rows)) {
+            simpanLokal(rows);
+            if (callback) callback(rows);
+          } else if (callback) {
+            callback(muatLokal());
+          }
+        })
+        .catch(function () {
+          if (callback) callback(muatLokal());
+        });
+    }
+
+    function gambarBarisTabel(daftar) {
       var wadahDaftar = document.getElementById("wadahDaftarAntreanOnline");
       var tbody = document.getElementById("tbodyDaftarAntreanOnline");
       var badgeJumlah = document.getElementById("jumlahPendaftarAntrean");
       if (!wadahDaftar || !tbody) return;
 
       var isOperator = cekStatusOperatorLogin();
-
-      // KUNCI PRIVASI: Sembunyikan seluruh kotak daftar jika bukan Operator yang sedang login
       if (!isOperator) {
         wadahDaftar.style.display = "none";
         tbody.innerHTML = "";
@@ -772,40 +800,34 @@ SS(function () {
       }
 
       wadahDaftar.style.display = "block";
-
-      var daftar = muatDaftarAntrean();
       if (badgeJumlah) badgeJumlah.textContent = daftar.length + " Pasien";
 
       if (daftar.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;font-size:13px;">Belum ada pasien yang mendaftar antrean online hari ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;font-size:13px;">Belum ada pasien yang mendaftar antrean online.</td></tr>';
         return;
       }
 
-      var linkMapsBase = ["https", "://google.com", "maps", "search", "?api=1&query="].join("/").replace("https/", "https://");
-
+      var linkMapsBase = proto + "://google.com";
       var html = "";
       for (var i = 0; i < daftar.length; i++) {
         var item = daftar[i];
-        var warnaBayar = item.bayar.indexOf("BPJS") !== -1 ? "background:#dcfce7;color:#166534;" : "background:#fef3c7;color:#92400e;";
+        var warnaBayar = (item.bayar || "").indexOf("BPJS") !== -1 ? "background:#dcfce7;color:#166534;" : "background:#fef3c7;color:#92400e;";
+        var tombolLokasiHtml = (item.lat && item.lng)
+          ? '<a href="' + linkMapsBase + item.lat + ',' + item.lng + '" target="_blank" rel="noopener" style="background:#0284c7;color:#ffffff;text-decoration:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;display:inline-block;margin-right:4px;">📍 Lokasi GPS</a>'
+          : '<span style="font-size:10px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
 
-        var tombolLokasiHtml = "";
-        if (item.lat && item.lng) {
-          tombolLokasiHtml = '<a href="' + linkMapsBase + item.lat + ',' + item.lng + '" target="_blank" rel="noopener" style="background:#0284c7;color:#ffffff;text-decoration:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;display:inline-block;margin-right:4px;">📍 Lokasi GPS</a>';
-        } else {
-          tombolLokasiHtml = '<span style="font-size:10px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
-        }
-
+        var idHapus = item.id ? ("sb_" + item.id) : ("loc_" + i);
         html +=
           '<tr style="border-bottom:1px solid #e2e8f0;">' +
-            '<td style="padding:10px 12px;font-weight:bold;color:#059669;">' + item.nomor + '</td>' +
-            '<td style="padding:10px 12px;font-weight:600;color:#0f172a;">' + item.nama + '</td>' +
+            '<td style="padding:10px 12px;font-weight:bold;color:#059669;">' + (item.nomor || "-") + '</td>' +
+            '<td style="padding:10px 12px;font-weight:600;color:#0f172a;">' + (item.nama || "-") + '</td>' +
             '<td style="padding:10px 12px;color:#334155;">' + (item.alamat || "-") + '</td>' +
-            '<td style="padding:10px 12px;color:#334155;">' + item.poli + '</td>' +
-            '<td style="padding:10px 12px;"><span style="' + warnaBayar + 'padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;">' + item.bayar + '</span></td>' +
-            '<td style="padding:10px 12px;color:#475569;font-size:12px;">' + item.waktu + '</td>' +
+            '<td style="padding:10px 12px;color:#334155;">' + (item.poli || "-") + '</td>' +
+            '<td style="padding:10px 12px;"><span style="' + warnaBayar + 'padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;">' + (item.bayar || "Umum") + '</span></td>' +
+            '<td style="padding:10px 12px;color:#475569;font-size:12px;">' + (item.waktu || "-") + '</td>' +
             '<td style="padding:10px 12px;text-align:center;white-space:nowrap;">' +
               tombolLokasiHtml +
-              '<button type="button" data-idx="' + i + '" class="btn-hapus-antrean-op" style="background:#ef4444;color:#ffffff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
+              '<button type="button" data-del="' + idHapus + '" data-nama="' + (item.nama || "") + '" class="btn-hapus-antrean-op" style="background:#ef4444;color:#ffffff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
             '</td>' +
           '</tr>';
       }
@@ -814,17 +836,40 @@ SS(function () {
       var tombolHapus = tbody.querySelectorAll(".btn-hapus-antrean-op");
       for (var j = 0; j < tombolHapus.length; j++) {
         tombolHapus[j].onclick = function () {
-          var idx = parseInt(this.getAttribute("data-idx"), 10);
-          var dataSekarang = muatDaftarAntrean();
-          if (!isNaN(idx) && dataSekarang[idx]) {
-            if (confirm("Hapus antrean atas nama " + dataSekarang[idx].nama + " (" + dataSekarang[idx].nomor + ")?")) {
-              dataSekarang.splice(idx, 1);
-              simpanDaftarAntrean(dataSekarang);
-              renderTabelAntrean();
+          var kodeDel = this.getAttribute("data-del");
+          var namaHapus = this.getAttribute("data-nama");
+          if (!confirm("Hapus data antrean atas nama " + namaHapus + "?")) return;
+
+          if (kodeDel.indexOf("sb_") === 0) {
+            var idRow = kodeDel.replace("sb_", "");
+            var cfg = ambilKredensialSb();
+            fetch(cfg.url + "/rest/v1/antrean_kajang?id=eq." + idRow, {
+              method: "DELETE",
+              headers: { "apikey": cfg.key, "Authorization": "Bearer " + cfg.key }
+            }).then(function () {
+              sinkronDariSupabase(gambarBarisTabel);
+            });
+          } else {
+            var idx = parseInt(kodeDel.replace("loc_", ""), 10);
+            var dataLokal = muatLokal();
+            if (!isNaN(idx)) {
+              dataLokal.splice(idx, 1);
+              simpanLokal(dataLokal);
+              gambarBarisTabel(dataLokal);
             }
           }
         };
       }
+    }
+
+    function renderTabelAntrean() {
+      if (!cekStatusOperatorLogin()) {
+        var wadah = document.getElementById("wadahDaftarAntreanOnline");
+        if (wadah) wadah.style.display = "none";
+        return;
+      }
+      gambarBarisTabel(muatLokal());
+      sinkronDariSupabase(gambarBarisTabel);
     }
 
     function inisialisasiKotakDaftar() {
@@ -864,13 +909,13 @@ SS(function () {
           '<div>' +
             '<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:bold;">🔒 MODE PRIVASI OPERATOR AKTIF</span>' +
             '<h4 style="margin:6px 0 0;font-size:16px;color:#0f172a;">📋 Draf Pasien Terdaftar Antrean Online</h4>' +
-            '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Hanya dapat dilihat oleh Operator Puskesmas Kajang yang sudah login.</p>' +
+            '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Tersinkron real-time dari semua HP pasien (Alamat, Tanggal, Jam & Titik GPS).</p>' +
           '</div>' +
           '<span id="jumlahPendaftarAntrean" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:bold;">0 Pasien</span>' +
         '</div>' +
         '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;">' +
           '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
-            '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
+         '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
               '<tr>' +
                 '<th style="padding:10px 12px;">No. Antrean</th>' +
                 '<th style="padding:10px 12px;">Nama Pasien</th>' +
@@ -895,10 +940,10 @@ SS(function () {
       else if (tujuanPoli.indexOf("Kode C") !== -1 || tujuanPoli.indexOf("KIA") !== -1) kodeHuruf = "C";
       else if (tujuanPoli.indexOf("Kode D") !== -1 || tujuanPoli.indexOf("Lansia") !== -1) kodeHuruf = "D";
 
-      var daftar = muatDaftarAntrean();
+      var daftar = muatLokal();
       var urutanPoli = 1;
       for (var i = 0; i < daftar.length; i++) {
-        if (daftar[i].nomor.indexOf(kodeHuruf + "-") === 0) urutanPoli++;
+        if ((daftar[i].nomor || "").indexOf(kodeHuruf + "-") === 0) urutanPoli++;
       }
       var nomorStr = kodeHuruf + "-" + ("000" + urutanPoli).slice(-3);
 
@@ -911,7 +956,7 @@ SS(function () {
       var tglStr = now.getDate() + " " + namaBulan[now.getMonth()] + " " + now.getFullYear();
       var jamStr = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2) + " WITA";
 
-      daftar.push({
+      var entriBaru = {
         nomor: nomorStr,
         nama: namaPasien,
         alamat: alamatPasien,
@@ -920,9 +965,26 @@ SS(function () {
         waktu: tglStr + " • " + jamStr,
         lat: latVal || "",
         lng: lngVal || ""
+      };
+
+      daftar.unshift(entriBaru);
+      simpanLokal(daftar);
+
+      var cfg = ambilKredensialSb();
+      fetch(cfg.url + "/rest/v1/antrean_kajang", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": cfg.key,
+          "Authorization": "Bearer " + cfg.key,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(entriBaru)
+      }).then(function () {
+        if (cekStatusOperatorLogin()) sinkronDariSupabase(gambarBarisTabel);
       });
-      simpanDaftarAntrean(daftar);
-      renderTabelAntrean();
+
+      if (cekStatusOperatorLogin()) gambarBarisTabel(daftar);
     }
 
     document.addEventListener("click", function (e) {
@@ -971,7 +1033,7 @@ SS(function () {
     } else {
       setTimeout(inisialisasiKotakDaftar, 300);
     }
-    setInterval(renderTabelAntrean, 1500);
+    setInterval(renderTabelAntrean, 4000);
   })();
 
 })();
