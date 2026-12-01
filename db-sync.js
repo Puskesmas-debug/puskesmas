@@ -1,4 +1,4 @@
-(function () {
+SS(function () {
   var SB_URL = "https://" + "utmsghibhurnqcjupxnp.supabase.co" + "/rest/v1/log_absensi";
   var SB_KEY = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
   var HEADERS = {
@@ -717,6 +717,261 @@
     }
 
     setTimeout(pasangInfoKhususPegawai, 250);
+  })();
+  // Draf Pasien Antrean Online (Alamat, Tanggal, Jam, Lokasi GPS & Hapus) - PRIVASI PENUH HANYA UNTUK OPERATOR LOGIN
+  (function pasangDaftarAntreanOnline() {
+    if (window.location.pathname.indexOf("operator") !== -1) return;
+
+    function cekStatusOperatorLogin() {
+      var kunciSesi = ["operatorAktifKajang", "isOperatorLoggedIn", "operatorLogin", "adminKajangLogin", "sesiOperator"];
+      for (var i = 0; i < kunciSesi.length; i++) {
+        if (localStorage.getItem(kunciSesi[i]) || sessionStorage.getItem(kunciSesi[i])) {
+          return true;
+        }
+      }
+      for (var j = 0; j < localStorage.length; j++) {
+        var k = (localStorage.key(j) || "").toLowerCase();
+        var v = (localStorage.getItem(localStorage.key(j)) || "").toLowerCase();
+        if (k.indexOf("operator") !== -1 && v && v !== "false" && v !== "null" && v !== "0") {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function dapatkanKunciHariIni() {
+      var d = new Date();
+      return "daftarAntreanKajang_" + d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    }
+
+    function muatDaftarAntrean() {
+      try {
+        return JSON.parse(localStorage.getItem(dapatkanKunciHariIni()) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function simpanDaftarAntrean(data) {
+      localStorage.setItem(dapatkanKunciHariIni(), JSON.stringify(data));
+    }
+
+    function renderTabelAntrean() {
+      var wadahDaftar = document.getElementById("wadahDaftarAntreanOnline");
+      var tbody = document.getElementById("tbodyDaftarAntreanOnline");
+      var badgeJumlah = document.getElementById("jumlahPendaftarAntrean");
+      if (!wadahDaftar || !tbody) return;
+
+      var isOperator = cekStatusOperatorLogin();
+
+      // KUNCI PRIVASI: Sembunyikan seluruh kotak daftar jika bukan Operator yang sedang login
+      if (!isOperator) {
+        wadahDaftar.style.display = "none";
+        tbody.innerHTML = "";
+        return;
+      }
+
+      wadahDaftar.style.display = "block";
+
+      var daftar = muatDaftarAntrean();
+      if (badgeJumlah) badgeJumlah.textContent = daftar.length + " Pasien";
+
+      if (daftar.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;font-size:13px;">Belum ada pasien yang mendaftar antrean online hari ini.</td></tr>';
+        return;
+      }
+
+      var linkMapsBase = ["https", "://google.com", "maps", "search", "?api=1&query="].join("/").replace("https/", "https://");
+
+      var html = "";
+      for (var i = 0; i < daftar.length; i++) {
+        var item = daftar[i];
+        var warnaBayar = item.bayar.indexOf("BPJS") !== -1 ? "background:#dcfce7;color:#166534;" : "background:#fef3c7;color:#92400e;";
+
+        var tombolLokasiHtml = "";
+        if (item.lat && item.lng) {
+          tombolLokasiHtml = '<a href="' + linkMapsBase + item.lat + ',' + item.lng + '" target="_blank" rel="noopener" style="background:#0284c7;color:#ffffff;text-decoration:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;display:inline-block;margin-right:4px;">📍 Lokasi GPS</a>';
+        } else {
+          tombolLokasiHtml = '<span style="font-size:10px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
+        }
+
+        html +=
+          '<tr style="border-bottom:1px solid #e2e8f0;">' +
+            '<td style="padding:10px 12px;font-weight:bold;color:#059669;">' + item.nomor + '</td>' +
+            '<td style="padding:10px 12px;font-weight:600;color:#0f172a;">' + item.nama + '</td>' +
+            '<td style="padding:10px 12px;color:#334155;">' + (item.alamat || "-") + '</td>' +
+            '<td style="padding:10px 12px;color:#334155;">' + item.poli + '</td>' +
+            '<td style="padding:10px 12px;"><span style="' + warnaBayar + 'padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;">' + item.bayar + '</span></td>' +
+            '<td style="padding:10px 12px;color:#475569;font-size:12px;">' + item.waktu + '</td>' +
+            '<td style="padding:10px 12px;text-align:center;white-space:nowrap;">' +
+              tombolLokasiHtml +
+              '<button type="button" data-idx="' + i + '" class="btn-hapus-antrean-op" style="background:#ef4444;color:#ffffff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
+            '</td>' +
+          '</tr>';
+      }
+      tbody.innerHTML = html;
+
+      var tombolHapus = tbody.querySelectorAll(".btn-hapus-antrean-op");
+      for (var j = 0; j < tombolHapus.length; j++) {
+        tombolHapus[j].onclick = function () {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          var dataSekarang = muatDaftarAntrean();
+          if (!isNaN(idx) && dataSekarang[idx]) {
+            if (confirm("Hapus antrean atas nama " + dataSekarang[idx].nama + " (" + dataSekarang[idx].nomor + ")?")) {
+              dataSekarang.splice(idx, 1);
+              simpanDaftarAntrean(dataSekarang);
+              renderTabelAntrean();
+            }
+          }
+        };
+      }
+    }
+
+    function inisialisasiKotakDaftar() {
+      var judulAntrean = null;
+      var semuaH2 = document.querySelectorAll("h1, h2, h3");
+      for (var i = 0; i < semuaH2.length; i++) {
+        if ((semuaH2[i].textContent || "").indexOf("Pendaftaran Antrean Online") !== -1) {
+          judulAntrean = semuaH2[i];
+          break;
+        }
+      }
+      if (!judulAntrean) return;
+
+      var kartuUtama = judulAntrean.closest("section, div[style*='border-radius'], .card") || judulAntrean.parentNode;
+      if (!kartuUtama) return;
+
+      if (!document.getElementById("inputAlamatPasienAntrean")) {
+        var textareaKeluhan = kartuUtama.querySelector("textarea");
+        if (textareaKeluhan && textareaKeluhan.parentNode) {
+          var grupAlamat = document.createElement("div");
+          grupAlamat.style.cssText = "margin-bottom:14px;";
+          grupAlamat.innerHTML =
+            '<label style="display:block;font-size:13px;font-weight:600;color:#1e293b;margin-bottom:6px;">Alamat / Dusun / Desa</label>' +
+            '<input type="text" id="inputAlamatPasienAntrean" placeholder="Contoh: Dusun Tanah Jaya, Kec. Kajang" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box;" />';
+          textareaKeluhan.parentNode.insertBefore(grupAlamat, textareaKeluhan.previousElementSibling || textareaKeluhan);
+        }
+      }
+
+      if (document.getElementById("wadahDaftarAntreanOnline")) return;
+
+      var kotakDaftar = document.createElement("div");
+      kotakDaftar.id = "wadahDaftarAntreanOnline";
+      kotakDaftar.style.cssText = "display:none;margin-top:24px;padding-top:20px;border-top:2px dashed #cbd5e1;";
+
+      kotakDaftar.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
+          '<div>' +
+            '<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:bold;">🔒 MODE PRIVASI OPERATOR AKTIF</span>' +
+            '<h4 style="margin:6px 0 0;font-size:16px;color:#0f172a;">📋 Draf Pasien Terdaftar Antrean Online</h4>' +
+            '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Hanya dapat dilihat oleh Operator Puskesmas Kajang yang sudah login.</p>' +
+          '</div>' +
+          '<span id="jumlahPendaftarAntrean" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:bold;">0 Pasien</span>' +
+        '</div>' +
+        '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
+            '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
+              '<tr>' +
+                '<th style="padding:10px 12px;">No. Antrean</th>' +
+                '<th style="padding:10px 12px;">Nama Pasien</th>' +
+                '<th style="padding:10px 12px;">Alamat</th>' +
+                '<th style="padding:10px 12px;">Poliklinik</th>' +
+                '<th style="padding:10px 12px;">Pembayaran</th>' +
+                '<th style="padding:10px 12px;">Tanggal & Jam Daftar</th>' +
+                '<th style="padding:10px 12px;text-align:center;">Lokasi & Hapus</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody id="tbodyDaftarAntreanOnline"></tbody>' +
+          '</table>' +
+        '</div>';
+
+      kartuUtama.appendChild(kotakDaftar);
+      renderTabelAntrean();
+    }
+
+    function simpanEntriAntreanBaru(namaPasien, alamatPasien, jenisBayar, tujuanPoli, wadahForm, latVal, lngVal) {
+      var kodeHuruf = "A";
+      if (tujuanPoli.indexOf("Kode B") !== -1 || tujuanPoli.indexOf("Gigi") !== -1) kodeHuruf = "B";
+      else if (tujuanPoli.indexOf("Kode C") !== -1 || tujuanPoli.indexOf("KIA") !== -1) kodeHuruf = "C";
+      else if (tujuanPoli.indexOf("Kode D") !== -1 || tujuanPoli.indexOf("Lansia") !== -1) kodeHuruf = "D";
+
+      var daftar = muatDaftarAntrean();
+      var urutanPoli = 1;
+      for (var i = 0; i < daftar.length; i++) {
+        if (daftar[i].nomor.indexOf(kodeHuruf + "-") === 0) urutanPoli++;
+      }
+      var nomorStr = kodeHuruf + "-" + ("000" + urutanPoli).slice(-3);
+
+      var teksTiket = wadahForm.textContent || "";
+      var matchTiket = teksTiket.match(/\b[A-Z]-\d{3}\b/);
+      if (matchTiket) nomorStr = matchTiket.shift();
+
+      var now = new Date();
+      var namaBulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      var tglStr = now.getDate() + " " + namaBulan[now.getMonth()] + " " + now.getFullYear();
+      var jamStr = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2) + " WITA";
+
+      daftar.push({
+        nomor: nomorStr,
+        nama: namaPasien,
+        alamat: alamatPasien,
+        poli: tujuanPoli.replace(/\s*\(Kode [A-Z]\)/i, ""),
+        bayar: jenisBayar.indexOf("BPJS") !== -1 ? "BPJS" : "Umum",
+        waktu: tglStr + " • " + jamStr,
+        lat: latVal || "",
+        lng: lngVal || ""
+      });
+      simpanDaftarAntrean(daftar);
+      renderTabelAntrean();
+    }
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest("button");
+      if (!btn) return;
+      if ((btn.textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
+        var wadahForm = btn.closest("section, div[style*='border-radius'], .card") || document;
+        var inputs = wadahForm.querySelectorAll("input");
+        var selects = wadahForm.querySelectorAll("select");
+
+        var namaPasien = inputs.length > 0 ? (inputs.item(0).value || "").trim() : "";
+        if (!namaPasien) return;
+
+        var inputAlamat = document.getElementById("inputAlamatPasienAntrean");
+        var alamatPasien = inputAlamat ? (inputAlamat.value || "").trim() : "";
+        if (!alamatPasien) alamatPasien = "Kec. Kajang";
+
+        var selBayar = selects.length > 0 ? selects.item(0) : null;
+        var selPoli = selects.length > 1 ? selects.item(1) : null;
+        var jenisBayar = selBayar ? selBayar.options[selBayar.selectedIndex].text : "Umum";
+        var tujuanPoli = selPoli ? selPoli.options[selPoli.selectedIndex].text : "Poli Umum";
+
+        setTimeout(function () {
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+              function (pos) {
+                simpanEntriAntreanBaru(
+                  namaPasien, alamatPasien, jenisBayar, tujuanPoli, wadahForm,
+                  pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6)
+                );
+              },
+              function () {
+                simpanEntriAntreanBaru(namaPasien, alamatPasien, jenisBayar, tujuanPoli, wadahForm, "", "");
+              },
+              { enableHighAccuracy: true, timeout: 5000 }
+            );
+          } else {
+            simpanEntriAntreanBaru(namaPasien, alamatPasien, jenisBayar, tujuanPoli, wadahForm, "", "");
+          }
+        }, 150);
+      }
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", inisialisasiKotakDaftar);
+    } else {
+      setTimeout(inisialisasiKotakDaftar, 300);
+    }
+    setInterval(renderTabelAntrean, 1500);
   })();
 
 })();
