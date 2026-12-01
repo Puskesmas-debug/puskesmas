@@ -536,4 +536,29 @@
     }
     formatLabelWaktuOtomatis();
   }
+  // Ganti ikon "+" di header menjadi Logo Segi Enam Resmi Puskesmas
+  function pasangLogoResmiPuskesmas() {
+    var header = document.querySelector("header, nav");
+    if (!header) return;
+    var semuaKotak = header.querySelectorAll("div, span");
+    for (var i = 0; i < semuaKotak.length; i++) {
+      var el = semuaKotak[i];
+      if (el.children.length === 0 && el.textContent.trim() === "+") {
+        var ns = ["http", "://www.w3.org/2000/svg"].join("");
+        el.innerHTML =
+          '<svg viewBox="0 0 100 100" width="38" height="38" xmlns="' + ns + '">' +
+            '<polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="#059669" stroke="#064e3b" stroke-width="4"/>' +
+            '<polygon points="50,13 84,32 84,68 50,87 16,68 16,32" fill="none" stroke="#a7f3d0" stroke-width="2.5"/>' +
+            '<rect x="42" y="26" width="16" height="48" rx="3" fill="#ffffff"/>' +
+            '<rect x="26" y="42" width="48" height="16" rx="3" fill="#ffffff"/>' +
+          '</svg>';
+        break;
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", pasangLogoResmiPuskesmas);
+  } else {
+    pasangLogoResmiPuskesmas();
+  }
 })();
