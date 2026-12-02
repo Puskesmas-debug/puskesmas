@@ -164,7 +164,7 @@
       }
     }
     function cetakBarcodeLoket() {
-      var targetUrl = window.location.origin + '/#absensi-pegawai';
+      var targetUrl = new URL('index.html#absensi-pegawai', window.location.href).href;
       var bagian = ['https:', '', 'api' + '.qrserver.com', 'v1', 'create-qr-code'];
       var qrUrl = bagian.join('/') + '/?size=350x350&data=' + encodeURIComponent(targetUrl);
 
