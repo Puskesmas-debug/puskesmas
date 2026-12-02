@@ -63,43 +63,49 @@
     });
   }
 
-  document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest("button");
-    if (!btn || (btn.textContent || "").indexOf("Ambil Nomor Antrean") === -1) return;
+  function tangkapSubmitAntrean() {
+    var form = document.getElementById("formAntrean");
+    if (!form || form.getAttribute("data-sync-attached") === "1") return;
+    form.setAttribute("data-sync-attached", "1");
 
-    var formBox = btn.parentNode;
-    var inputs = formBox.querySelectorAll("input");
-    var selects = formBox.querySelectorAll("select");
-    var nama = inputs.length > 0 ? (inputs.item(0).value || "").trim() : "";
-    if (!nama) return;
+    form.addEventListener("submit", function () {
+      var elNama = document.getElementById("namaPasien");
+      var elBayar = document.getElementById("jenisBayar");
+      var elPoli = document.getElementById("poliTujuan");
+      var elAlamat = document.getElementById("inputAlamatKajang");
 
-    var elAlamat = document.getElementById("inputAlamatKajang");
-    var alamat = elAlamat && elAlamat.value.trim() ? elAlamat.value.trim() : "Kec. Kajang";
-    var bayar = selects.length > 0 ? selects.item(0).options[selects.item(0).selectedIndex].text : "Umum";
-    var poli = selects.length > 1 ? selects.item(1).options[selects.item(1).selectedIndex].text : "Poli Umum";
+      var nama = elNama ? (elNama.value || "").trim() : "";
+      if (!nama) return;
 
-    setTimeout(function () {
-      var induk = formBox.parentNode || document;
-      var m = (induk.textContent || "").match(/\b[A-Z]-\d{3}\b/);
-      var nomor = m ? m.shift() : "A-001";
-      var bayarSingkat = bayar.indexOf("BPJS") !== -1 ? "BPJS" : "Umum";
-      var poliBersih = poli.replace(/\s*\(Kode [A-Z]\)/i, "");
+      var alamat = elAlamat && elAlamat.value.trim() ? elAlamat.value.trim() : "Kec. Kajang";
+      var bayarRaw = elBayar ? elBayar.value : "Umum";
+      var poliRaw = elPoli ? elPoli.value : "Poli Umum";
+      var bayarSingkat = bayarRaw.indexOf("BPJS") !== -1 ? "BPJS" : "Umum";
+      var poliBersih = poliRaw.replace(/\s*\(Kode [A-Z]\)/i, "");
 
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          function (pos) {
-            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
-          },
-          function () {
-            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
-          },
-          { enableHighAccuracy: true, timeout: 5000 }
-        );
-      } else {
-        simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
-      }
-    }, 200);
-  });
+      setTimeout(function () {
+        var kotakTiket = document.getElementById("kotakTiket");
+        var teksTiket = kotakTiket ? kotakTiket.textContent : "";
+        var m = teksTiket.match(/\b[A-Z]-\d{3}\b/);
+        var nomor = m ? m.shift() : "A-001";
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
+            },
+            function () {
+              simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
+            },
+            { enableHighAccuracy: true, timeout: 6000 }
+          );
+        } else {
+          simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
+        }
+      }, 120);
+    }, true);
+  }
+  setInterval(tangkapSubmitAntrean, 600);
 
   // 2. HALAMAN OPERATOR: Tampilkan Draf Pasien Terdaftar + Titik GPS + Tombol Hapus (Privasi Penuh)
   function renderTabelOperator(rows) {
