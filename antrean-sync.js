@@ -50,64 +50,78 @@
     });
   }
 
-  var sedangKirimAntrean = false;
+  var ketikanAlamat = "";
+  var pilihanBayar = "BPJS";
 
-  function prosesKirimAntrean(btn) {
-    if (sedangKirimAntrean) return;
-    var wadah = btn.closest("form, section, div[style*='border-radius'], .card") || document;
-    var elNama = document.getElementById("namaPasien") || wadah.querySelector("input[type='text']");
-    var elBayar = document.getElementById("jenisBayar") || wadah.querySelectorAll("select").item(0);
-    var elPoli = document.getElementById("poliTujuan") || wadah.querySelectorAll("select").item(1);
-    var elAlamat = document.getElementById("inputAlamatKajang");
-
-    var nama = elNama ? (elNama.value || "").trim() : "";
-    if (!nama) return;
-
-    sedangKirimAntrean = true;
-    setTimeout(function () { sedangKirimAntrean = false; }, 2000);
-
-    var alamat = elAlamat && elAlamat.value.trim() ? elAlamat.value.trim() : "Kec. Kajang";
-    var bayarRaw = elBayar ? (elBayar.value || elBayar.options[elBayar.selectedIndex].text) : "Umum";
-    var poliRaw = elPoli ? (elPoli.value || elPoli.options[elPoli.selectedIndex].text) : "Poli Umum";
-    var bayarSingkat = bayarRaw.indexOf("BPJS") !== -1 ? "BPJS" : "Umum";
-    var poliBersih = poliRaw.replace(/\s*\(Kode [A-Z]\)/i, "");
-
-    setTimeout(function () {
-      var kotakTiket = document.getElementById("kotakTiket") || wadah;
-      var teksTiket = kotakTiket ? kotakTiket.textContent : "";
-      var m = teksTiket.match(/\b[A-Z]-\d{3}\b/);
-      var nomor = m ? m.shift() : "A-001";
-
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          function (pos) {
-            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
-          },
-          function () {
-            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
-          },
-          { enableHighAccuracy: true, timeout: 6000 }
-        );
-      } else {
-        simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
-      }
-    }, 150);
-  }
-
-  document.addEventListener("pointerdown", function (e) {
-    var btn = e.target && e.target.closest("button");
-    if (btn && (btn.textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
-      prosesKirimAntrean(btn);
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "inputAlamatKajang") {
+      ketikanAlamat = (e.target.value || "").trim();
     }
   }, true);
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "jenisBayar") {
+      pilihanBayar = (e.target.value || "").indexOf("Umum") !== -1 ? "Umum" : "BPJS";
+    }
+  }, true);
+
+  var tiketTerakhirTerkirim = "";
+
+  setInterval(function () {
+    if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
+    var kotak = document.getElementById("kotakTiket");
+    if (!kotak || kotak.offsetParent === null) return;
+
+    var teks = (kotak.innerText || kotak.textContent || "").trim();
+    var mNomor = teks.match(/\b([A-Z]-\d{3})\b/);
+    if (!mNomor) return;
+
+    var nomor = mNomor[1];
+    var baris = teks.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    var barisIdentitas = "";
+    for (var i = 0; i < baris.length; i++) {
+      if (baris[i].indexOf("(") !== -1 && baris[i].indexOf(")") !== -1 && baris[i].indexOf(nomor) === -1) {
+        barisIdentitas = baris[i];
+        break;
+      }
+    }
+
+    var nama = "Pasien";
+    var poli = "Poli Umum";
+    if (barisIdentitas) {
+      var idxBuka = barisIdentitas.lastIndexOf("(");
+      nama = barisIdentitas.substring(0, idxBuka).trim() || "Pasien";
+      poli = barisIdentitas.substring(idxBuka + 1, barisIdentitas.lastIndexOf(")")).trim() || "Poli Umum";
+    }
+
+    var kunciUnik = nomor + "|" + nama + "|" + poli;
+    if (kunciUnik === tiketTerakhirTerkirim) return;
+    tiketTerakhirTerkirim = kunciUnik;
+
+    var alamatFinal = ketikanAlamat || "Kec. Kajang";
+    var bayarFinal = pilihanBayar || "BPJS";
+    ketikanAlamat = "";
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
+        },
+        function () {
+          simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, "", "");
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    } else {
+      simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, "", "");
+    }
+  }, 600);
 
   document.addEventListener("click", function (e) {
     var el = e.target && e.target.closest("a, button");
     if (!el) return;
     var teks = (el.textContent || "").trim();
-    if (teks.indexOf("Ambil Nomor Antrean") !== -1) {
-      prosesKirimAntrean(el);
-    } else if (teks === "Login Operator" || teks === "Login Petugas") {
+    if (teks === "Login Operator" || teks === "Login Petugas") {
       e.preventDefault();
       e.stopImmediatePropagation();
       window.location.href = "operator.html";
