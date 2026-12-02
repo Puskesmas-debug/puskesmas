@@ -372,7 +372,19 @@
   </script>
   <script src="db-sync.js"></script>
   <script src="antrean-sync.js?v=5"></script>
+  <script>
+  window.prosesLoginOperator = function() {
+    var u = document.getElementById('opUser').value.trim().toLowerCase();
+    var p = document.getElementById('opPass').value.trim();
+    if ((u === 'pkmkajang' || u === 'admin@puskesmaskajang.go.id') && p === 'fjkajang2027') {
+      sessionStorage.setItem('sesiOperatorKajang', 'true');
+      document.getElementById('msgOp').innerText = '';
+      cekSesiOp();
+    } else {
+      document.getElementById('msgOp').innerText = 'Username atau kata sandi operator salah!';
+    }
+  };
+  </script>
 </body>
 </html>
-
 
