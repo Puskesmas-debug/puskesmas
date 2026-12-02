@@ -17,14 +17,6 @@
     sec.id = "boxDaruratUlasanKajang";
     sec.style.cssText = "max-width:1100px;margin:20px auto 36px;padding:0 16px;font-family:system-ui,-apple-system,sans-serif;";
     sec.innerHTML =
-      '<div style="background:#fef2f2;border:2px solid #dc2626;border-radius:16px;padding:18px 20px;margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">' +
-        '<div style="flex:1;min-width:240px;">' +
-          '<div style="font-size:15px;font-weight:800;color:#991b1b;">🚨 Bantuan Gawat Darurat / Penjemputan Ambulans</div>' +
-          '<div style="font-size:13px;color:#7f1d1d;">Tidak perlu mengetik alamat. Tekan tombol merah untuk mengirim titik GPS Anda otomatis ke Operator Puskesmas.</div>' +
-          '<div id="msgDaruratOk" style="display:none;margin-top:6px;font-size:13px;font-weight:700;color:#15803d;"></div>' +
-        '</div>' +
-        '<button type="button" id="btnDaruratAuto" style="background:#dc2626;color:#fff;border:none;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;">🚨 PANGGIL BANTUAN DARURAT (LOKASI OTOMATIS)</button>' +
-      '</div>' +
       '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(15,23,42,0.06);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:12px;margin-bottom:14px;">' +
           '<div><h3 style="margin:0 0 3px;font-size:18px;color:#0f172a;">⭐ Penilaian & Komentar Pengunjung</h3><p style="margin:0;font-size:13px;color:#64748b;">Login email Anda untuk memberikan penilaian bintang dan ulasan.</p></div>' +
@@ -40,29 +32,6 @@
 
     renderForm();
     loadUlasan();
-
-    document.getElementById("btnDaruratAuto").onclick = function () {
-      var b = this;
-      b.disabled = true;
-      b.textContent = "⏳ Mendeteksi lokasi...";
-      function send(lat, lng) {
-        fetch(SB + "/antrean_kajang", {
-          method: "POST",
-          headers: HDR,
-          body: JSON.stringify({ nomor: "🚨 UGD", nama: "🚨 PANGGILAN DARURAT", alamat: lat ? ("Titik GPS: " + lat + ", " + lng) : "GPS Tidak Aktif", poli: "UGD / Gawat Darurat", bayar: "DARURAT", waktu: waktuWITA(), lat: lat, lng: lng })
-        }).finally(function () {
-          b.disabled = false;
-          b.textContent = "✅ Lokasi Darurat Terkirim";
-          b.style.background = "#15803d";
-          var m = document.getElementById("msgDaruratOk");
-          m.style.display = "block";
-          m.textContent = "Petugas UPT Puskesmas Kajang telah menerima titik lokasi Anda secara otomatis.";
-        });
-      }
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(function (p) { send(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6)); }, function () { send("", ""); }, { enableHighAccuracy: true, timeout: 7000 });
-      } else send("", "");
-    };
   }
 
   function renderForm() {
