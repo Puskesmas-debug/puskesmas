@@ -197,6 +197,9 @@
   function pasangBoxOperator() {
     if (window.location.pathname.indexOf("operator") === -1) return;
     if (document.getElementById("boxDrafAntreanOperator")) return;
+    var btnMasuk = document.querySelector("button");
+    var masihDiHalamanLogin = btnMasuk && (btnMasuk.textContent || "").indexOf("Masuk Panel Monitoring") !== -1 && btnMasuk.offsetParent !== null;
+    if (masihDiHalamanLogin) return;
 
     var container = document.querySelector("main, .container, body");
     var box = document.createElement("div");
@@ -234,11 +237,8 @@
   }
 
   setInterval(pasangFormPublik, 800);
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", pasangBoxOperator);
-  } else {
-    setTimeout(pasangBoxOperator, 400);
-  }
+  setInterval(pasangBoxOperator, 800);
+
   document.addEventListener("click", function (e) {
     var el = e.target && e.target.closest("a, button");
     if (!el) return;
