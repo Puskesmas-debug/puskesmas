@@ -239,4 +239,20 @@
   } else {
     setTimeout(pasangBoxOperator, 400);
   }
+  setInterval(function () {
+    var links = document.querySelectorAll("a, button");
+    for (var i = 0; i < links.length; i++) {
+      var txt = (links[i].textContent || "").trim();
+      if (txt === "Login Operator" || txt === "Login Petugas") {
+        if (links[i].tagName === "A") {
+          links[i].setAttribute("href", "operator.html");
+        }
+        links[i].onclick = function (e) {
+          e.preventDefault();
+          window.location.href = "operator.html";
+        };
+      }
+    }
+  }, 800);
+
 })();
