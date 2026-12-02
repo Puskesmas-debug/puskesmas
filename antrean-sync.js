@@ -239,20 +239,15 @@
   } else {
     setTimeout(pasangBoxOperator, 400);
   }
-  setInterval(function () {
-    var links = document.querySelectorAll("a, button");
-    for (var i = 0; i < links.length; i++) {
-      var txt = (links[i].textContent || "").trim();
-      if (txt === "Login Operator" || txt === "Login Petugas") {
-        if (links[i].tagName === "A") {
-          links[i].setAttribute("href", "operator.html");
-        }
-        links[i].onclick = function (e) {
-          e.preventDefault();
-          window.location.href = "operator.html";
-        };
-      }
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest("a, button");
+    if (!el) return;
+    var teks = (el.textContent || "").trim();
+    if (teks === "Login Operator" || teks === "Login Petugas") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = "operator.html";
     }
-  }, 800);
+  }, true);
 
 })();
