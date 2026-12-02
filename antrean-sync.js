@@ -1,8 +1,9 @@
 (function () {
   var SB_ANTREAN = "https:" + "//utmsghibhurnqcjupxnp.supabase.co/rest/v1/antrean_kajang";
-  var SB_KEY = "sb_publishable_e61x-ydtmkhZOfm1Mofl_g_oJfi_4LF";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0bXNnaGliaHVybnFjanVweG5wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTkxNTAsImV4cCI6MjExMTU3NTE1MH0.DNZL2utOnx6zkAqNM2Q7Pt8ZbrunV8jDJmUhtWTjRgI";
   var HDR = {
     "apikey": SB_KEY,
+    "Authorization": "Bearer " + SB_KEY,
     "Content-Type": "application/json",
     "Prefer": "return=representation"
   };
