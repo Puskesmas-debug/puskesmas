@@ -139,7 +139,7 @@
       return;
     }
 
-    var mapsUrl = "https:" + "//://google.com";
+    var mapsUrl = "https://google.com";
     var html = "";
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
