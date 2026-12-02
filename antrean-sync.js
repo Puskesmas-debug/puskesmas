@@ -140,7 +140,7 @@
     }
 
     window.bukaPetaPasien = function (lat, lng) {
-      var tujuan = ["https:/", "://google.com", "maps?q=" + lat + "," + lng].join("/");
+      var tujuan = "https://openstreetmap.org" + "/?mlat=" + lat + "&mlon=" + lng + "#map=18/" + lat + "/" + lng;
       window.open(tujuan, "_blank");
     };
     var html = "";
