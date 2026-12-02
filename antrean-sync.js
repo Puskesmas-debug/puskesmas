@@ -119,7 +119,6 @@
       }, 150);
     }
   }, true);
-  setInterval(tangkapSubmitAntrean, 600);
 
   // 2. HALAMAN OPERATOR: Tampilkan Draf Pasien Terdaftar + Titik GPS + Tombol Hapus (Privasi Penuh)
   function renderTabelOperator(rows) {
