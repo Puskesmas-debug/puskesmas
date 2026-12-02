@@ -63,60 +63,61 @@
     });
   }
 
-  var cacheFormSementara = null;
+  var sedangKirimAntrean = false;
 
-  function rekamInputSebelumReset() {
-    var elNama = document.getElementById("namaPasien");
-    var elBayar = document.getElementById("jenisBayar");
-    var elPoli = document.getElementById("poliTujuan");
+  function prosesKirimAntrean(btn) {
+    if (sedangKirimAntrean) return;
+    var wadah = btn.closest("form, section, div[style*='border-radius'], .card") || document;
+    var elNama = document.getElementById("namaPasien") || wadah.querySelector("input[type='text']");
+    var elBayar = document.getElementById("jenisBayar") || wadah.querySelectorAll("select").item(0);
+    var elPoli = document.getElementById("poliTujuan") || wadah.querySelectorAll("select").item(1);
     var elAlamat = document.getElementById("inputAlamatKajang");
-    if (!elNama) return;
 
-    var nama = (elNama.value || "").trim();
+    var nama = elNama ? (elNama.value || "").trim() : "";
     if (!nama) return;
 
-    cacheFormSementara = {
-      nama: nama,
-      alamat: elAlamat && elAlamat.value.trim() ? elAlamat.value.trim() : "Kec. Kajang",
-      bayar: elBayar && elBayar.value.indexOf("BPJS") !== -1 ? "BPJS" : "Umum",
-      poli: elPoli ? elPoli.value.replace(/\s*\(Kode [A-Z]\)/i, "") : "Poli Umum"
-    };
+    sedangKirimAntrean = true;
+    setTimeout(function () { sedangKirimAntrean = false; }, 2000);
+
+    var alamat = elAlamat && elAlamat.value.trim() ? elAlamat.value.trim() : "Kec. Kajang";
+    var bayarRaw = elBayar ? (elBayar.value || elBayar.options[elBayar.selectedIndex].text) : "Umum";
+    var poliRaw = elPoli ? (elPoli.value || elPoli.options[elPoli.selectedIndex].text) : "Poli Umum";
+    var bayarSingkat = bayarRaw.indexOf("BPJS") !== -1 ? "BPJS" : "Umum";
+    var poliBersih = poliRaw.replace(/\s*\(Kode [A-Z]\)/i, "");
+
+    setTimeout(function () {
+      var kotakTiket = document.getElementById("kotakTiket") || wadah;
+      var teksTiket = kotakTiket ? kotakTiket.textContent : "";
+      var m = teksTiket.match(/\b[A-Z]-\d{3}\b/);
+      var nomor = m ? m.shift() : "A-001";
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
+          },
+          function () {
+            simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
+          },
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      } else {
+        simpanKeSupabase(nama, alamat, bayarSingkat, poliBersih, nomor, "", "");
+      }
+    }, 150);
   }
 
   document.addEventListener("pointerdown", function (e) {
     var btn = e.target && e.target.closest("button");
     if (btn && (btn.textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
-      rekamInputSebelumReset();
+      prosesKirimAntrean(btn);
     }
   }, true);
 
-  document.addEventListener("submit", function (e) {
-    if (e.target && e.target.id === "formAntrean") {
-      if (!cacheFormSementara) rekamInputSebelumReset();
-      var dataKirim = cacheFormSementara;
-      cacheFormSementara = null;
-      if (!dataKirim) return;
-
-      setTimeout(function () {
-        var kotakTiket = document.getElementById("kotakTiket");
-        var teksTiket = kotakTiket ? kotakTiket.textContent : "";
-        var m = teksTiket.match(/\b[A-Z]-\d{3}\b/);
-        var nomor = m ? m.shift() : "A-001";
-
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            function (pos) {
-              simpanKeSupabase(dataKirim.nama, dataKirim.alamat, dataKirim.bayar, dataKirim.poli, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
-            },
-            function () {
-              simpanKeSupabase(dataKirim.nama, dataKirim.alamat, dataKirim.bayar, dataKirim.poli, nomor, "", "");
-            },
-            { enableHighAccuracy: true, timeout: 6000 }
-          );
-        } else {
-          simpanKeSupabase(dataKirim.nama, dataKirim.alamat, dataKirim.bayar, dataKirim.poli, nomor, "", "");
-        }
-      }, 150);
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest("button");
+    if (btn && (btn.textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
+      prosesKirimAntrean(btn);
     }
   }, true);
 
