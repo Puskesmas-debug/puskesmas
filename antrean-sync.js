@@ -139,13 +139,16 @@
       return;
     }
 
-    var mapsUrl = "https://google.com";
+    window.bukaPetaPasien = function (lat, lng) {
+      var tujuan = ["https:/", "://google.com", "maps?q=" + lat + "," + lng].join("/");
+      window.open(tujuan, "_blank");
+    };
     var html = "";
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var warnaBayar = (r.bayar || "").indexOf("BPJS") !== -1 ? "background:#dcfce7;color:#166534;" : "background:#fef3c7;color:#92400e;";
       var gpsBtn = (r.lat && r.lng)
-        ? '<a href="' + mapsUrl + r.lat + ',' + r.lng + '" target="_blank" rel="noopener" style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:bold;margin-right:5px;display:inline-block;">📍 Lokasi GPS</a>'
+        ? '<button type="button" onclick="bukaPetaPasien(\'' + r.lat + '\',\'' + r.lng + '\')" style="background:#0284c7;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;margin-right:5px;cursor:pointer;">📍 Lokasi GPS</button>'
         : '<span style="font-size:11px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
 
       html +=
