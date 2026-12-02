@@ -8,17 +8,8 @@
     "Prefer": "return=representation"
   };
 
-  function getLokal() {
-    try { return JSON.parse(localStorage.getItem("antreanKajangLog") || "[]"); } catch (e) { return []; }
-  }
-
-  function setLokal(arr) {
-    localStorage.setItem("antreanKajangLog", JSON.stringify(arr));
-  }
-
-  // 1. HALAMAN DEPAN: Tambah input Alamat & kirim pendaftaran + GPS ke Supabase (tanpa menampilkan draf ke publik)
   function pasangFormPublik() {
-    if (window.location.pathname.indexOf("operator") !== -1) return;
+    if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
     var btns = document.querySelectorAll("button");
     var btnAmbil = null;
     for (var i = 0; i < btns.length; i++) {
@@ -52,10 +43,6 @@
                 ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2) + " WITA";
 
     var row = { nomor: nomor, nama: nama, alamat: alamat, poli: poli, bayar: bayar, waktu: waktu, lat: lat, lng: lng };
-    var arr = getLokal();
-    arr.unshift(row);
-    setLokal(arr);
-
     fetch(SB_ANTREAN, {
       method: "POST",
       headers: HDR,
@@ -115,13 +102,18 @@
   }, true);
 
   document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest("button");
-    if (btn && (btn.textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
-      prosesKirimAntrean(btn);
+    var el = e.target && e.target.closest("a, button");
+    if (!el) return;
+    var teks = (el.textContent || "").trim();
+    if (teks.indexOf("Ambil Nomor Antrean") !== -1) {
+      prosesKirimAntrean(el);
+    } else if (teks === "Login Operator" || teks === "Login Petugas") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = "operator.html";
     }
   }, true);
 
-  // 2. HALAMAN OPERATOR: Tampilkan Draf Pasien Terdaftar + Titik GPS + Tombol Hapus (Privasi Penuh)
   function renderTabelOperator(rows) {
     var tb = document.getElementById("tbDrafAntreanOperator");
     var cnt = document.getElementById("cntDrafAntreanOperator");
@@ -141,7 +133,6 @@
       var gpsBtn = (r.lat && r.lng)
         ? '<a href="' + mapsUrl + r.lat + ',' + r.lng + '" target="_blank" rel="noopener" style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:bold;margin-right:5px;display:inline-block;">📍 Lokasi GPS</a>'
         : '<span style="font-size:11px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
-      var delId = r.id ? ("sb_" + r.id) : ("loc_" + i);
 
       html +=
         '<tr style="border-bottom:1px solid #e2e8f0;">' +
@@ -153,7 +144,7 @@
           '<td style="padding:10px 12px;font-size:12px;color:#475569;">' + (r.waktu || "-") + '</td>' +
           '<td style="padding:10px 12px;text-align:center;white-space:nowrap;">' +
             gpsBtn +
-            '<button type="button" data-del="' + delId + '" data-nama="' + (r.nama || "") + '" class="btnHapusAntreanOp" style="background:#ef4444;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
+            '<button type="button" data-id="' + r.id + '" data-nama="' + (r.nama || "") + '" class="btnHapusAntreanOp" style="background:#ef4444;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
           '</td>' +
         '</tr>';
     }
@@ -162,44 +153,38 @@
     var btns = tb.querySelectorAll(".btnHapusAntreanOp");
     for (var j = 0; j < btns.length; j++) {
       btns[j].onclick = function () {
-        var id = this.getAttribute("data-del");
+        var id = this.getAttribute("data-id");
         var nama = this.getAttribute("data-nama");
         if (!confirm("Hapus data antrean atas nama " + nama + "?")) return;
-        if (id.indexOf("sb_") === 0) {
-          fetch(SB_ANTREAN + "?id=eq." + id.replace("sb_", ""), {
-            method: "DELETE",
-            headers: HDR
-          }).then(muatDataOperator);
-        } else {
-          var arr = getLokal();
-          arr.splice(parseInt(id.replace("loc_", ""), 10), 1);
-          setLokal(arr);
-          renderTabelOperator(arr);
-        }
+        fetch(SB_ANTREAN + "?id=eq." + id, {
+          method: "DELETE",
+          headers: HDR
+        }).then(muatDataOperator);
       };
     }
   }
 
   function muatDataOperator() {
-    renderTabelOperator(getLokal());
     fetch(SB_ANTREAN + "?select=*&order=id.desc&limit=100", {
       headers: HDR
     })
-      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (res) { return res.ok ? res.json() : []; })
       .then(function (data) {
-        if (Array.isArray(data)) {
-          setLokal(data);
-          renderTabelOperator(data);
-        }
+        if (Array.isArray(data)) renderTabelOperator(data);
       });
   }
 
   function pasangBoxOperator() {
-    if (window.location.pathname.indexOf("operator") === -1) return;
+    if (window.location.href.toLowerCase().indexOf("operator") === -1) return;
+
+    var semuaBtn = document.querySelectorAll("button");
+    for (var k = 0; k < semuaBtn.length; k++) {
+      if ((semuaBtn[k].textContent || "").indexOf("Masuk Panel Monitoring") !== -1 && semuaBtn[k].offsetParent !== null) {
+        return;
+      }
+    }
+
     if (document.getElementById("boxDrafAntreanOperator")) return;
-    var btnMasuk = document.querySelector("button");
-    var masihDiHalamanLogin = btnMasuk && (btnMasuk.textContent || "").indexOf("Masuk Panel Monitoring") !== -1 && btnMasuk.offsetParent !== null;
-    if (masihDiHalamanLogin) return;
 
     var container = document.querySelector("main, .container, body");
     var box = document.createElement("div");
@@ -210,7 +195,7 @@
         '<div>' +
           '<span style="background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:bold;">🔒 PRIVASI KHUSUS OPERATOR</span>' +
           '<h3 style="margin:6px 0 0;font-size:18px;color:#0f172a;">📋 Draf Pasien Terdaftar Antrean Online</h3>' +
-          '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Tersinkron real-time dari semua HP pasien (Alamat, Tanggal & Jam Daftar, serta Lokasi GPS jika ada barang tertinggal).</p>' +
+          '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Tersinkron real-time dari server Supabase (Alamat, Tanggal & Jam Daftar, serta Lokasi GPS jika ada barang tertinggal).</p>' +
         '</div>' +
         '<span id="cntDrafAntreanOperator" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0 Pasien</span>' +
       '</div>' +
@@ -233,21 +218,9 @@
 
     container.appendChild(box);
     muatDataOperator();
-    setInterval(muatDataOperator, 5000);
+    setInterval(muatDataOperator, 4000);
   }
 
   setInterval(pasangFormPublik, 800);
   setInterval(pasangBoxOperator, 800);
-
-  document.addEventListener("click", function (e) {
-    var el = e.target && e.target.closest("a, button");
-    if (!el) return;
-    var teks = (el.textContent || "").trim();
-    if (teks === "Login Operator" || teks === "Login Petugas") {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      window.location.href = "operator.html";
-    }
-  }, true);
-
 })();
