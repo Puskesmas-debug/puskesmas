@@ -3,7 +3,6 @@
   var SB_KEY = "sb_publishable_e61x-ydtmkhZOfm1Mofl_g_oJfi_4LF";
   var HDR = {
     "apikey": SB_KEY,
-    "Authorization": "Bearer " + SB_KEY,
     "Content-Type": "application/json",
     "Prefer": "return=representation"
   };
