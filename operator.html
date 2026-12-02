@@ -202,7 +202,7 @@
     function prosesLoginOperator() {
       var u = document.getElementById('opUser').value.trim().toLowerCase();
       var p = document.getElementById('opPass').value.trim();
-      if ((u === 'admin@puskesmaskajang.go.id' || u === 'admin') && (p === 'kajang2026' || p === '1234')) {
+      if ((u === 'admin@puskesmaskajang.go.id' || u === 'PKMkajang') && (p === 'Puskesmaskajang@123')) {
         sessionStorage.setItem('sesiOperatorKajang', 'true');
         document.getElementById('msgOp').innerText = '';
         cekSesiOp();
