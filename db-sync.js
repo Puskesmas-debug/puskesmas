@@ -1,4 +1,4 @@
-SS(function () {
+(function () {
   var SB_URL = "https://" + "utmsghibhurnqcjupxnp.supabase.co" + "/rest/v1/log_absensi";
   var SB_KEY = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
   var HEADERS = {
