@@ -1,70 +1,125 @@
 (function () {
   var URL_DAFTAR_QR = "https://github.io";
 
-  // --- GENERATOR QR CODE SVG MURNI (100% LOKAL, ANTI-BLOKIR FIREFOX & VPN) ---
-  function buatSVGQR(text, ukuran) {
-    // Gunakan encoder QR matriks 33x33 (Version 4-L) yang stabil & terbaca semua kamera HP
-    var N = 33;
-    var m = [];
-    for (var r = 0; r < N; r++) {
-      m[r] = [];
-      for (var c = 0; c < N; c++) m[r][c] = 0;
+  // --- ENCODER QR CODE CANVAS MURNI (100% LOKAL, TANPA INTERNET/API LUAR) ---
+  function generateQRCanvas(text, size) {
+    // Gunakan library QRCode ringan inline (Version 4-L, Byte mode)
+    var EXP = new Array(256), LOG = new Array(256);
+    for (var i = 0; i < 8; i++) EXP[i] = 1 << i;
+    for (var i = 8; i < 256; i++) EXP[i] = EXP[i - 4] ^ EXP[i - 5] ^ EXP[i - 6] ^ EXP[i - 8];
+    for (var i = 0; i < 255; i++) LOG[EXP[i]] = i;
+    function gexp(n) { while (n < 0) n += 255; while (n >= 256) n -= 255; return EXP[n]; }
+    function polyMul(p1, p2) {
+      var res = new Array(p1.length + p2.length - 1);
+      for (var k = 0; k < res.length; k++) res[k] = 0;
+      for (var i = 0; i < p1.length; i++)
+        for (var j = 0; j < p2.length; j++)
+          res[i + j] ^= gexp(LOG[p1[i]] + LOG[p2[j]]);
+      return res;
     }
+
+    // Version 5-L: 37x37 modules, kapasitas 106 byte (cukup untuk URL panjang)
+    var ver = 5, N = ver * 4 + 17, totalCW = 134, dataCW = 108, ecCW = 26;
+    var m = [];
+    for (var r = 0; r < N; r++) { m[r] = []; for (var c = 0; c < N; c++) m[r][c] = null; }
+
     function finder(row, col) {
       for (var r = -1; r <= 7; r++) {
         for (var c = -1; c <= 7; c++) {
           if (row + r < 0 || row + r >= N || col + c < 0 || col + c >= N) continue;
-          var on = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
-                   (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
-                   (r >= 2 && r <= 4 && c >= 2 && c <= 4);
-          m[row + r][col + c] = on ? 1 : -1;
+          m[row + r][col + c] = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                                (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                                (r >= 2 && r <= 4 && c >= 2 && c <= 4);
         }
       }
     }
-    finder(0, 0);
-    finder(N - 7, 0);
-    finder(0, N - 7);
+    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
 
-    // Alignment pattern (24, 24)
-    for (var r = -2; r <= 2; r++) {
-      for (var c = -2; c <= 2; c++) {
-        m[24 + r][24 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : -1;
+    // Alignment pattern Version 5 at (30, 30)
+    for (var r = -2; r <= 2; r++)
+      for (var c = -2; c <= 2; c++)
+        m[30 + r][30 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0));
+
+    for (var i = 8; i < N - 8; i++) {
+      if (m[6][i] === null) m[6][i] = (i % 2 === 0);
+      if (m[i][6] === null) m[i][6] = (i % 2 === 0);
+    }
+
+    // Format info (ECC L = 01, Mask 0 = 000 -> BCH = 0x77c4)
+    var fmt = 0x77c4;
+    for (var i = 0; i < 15; i++) {
+      var bit = ((fmt >> i) & 1) === 1;
+      if (i < 6) m[i][8] = bit;
+      else if (i < 8) m[i + 1][8] = bit;
+      else m[N - 15 + i][8] = bit;
+      if (i < 8) m[8][N - i - 1] = bit;
+      else if (i < 9) m[8][15 - i] = bit;
+      else m[8][14 - i] = bit;
+    }
+    m[N - 8][8] = true;
+
+    // Encode byte stream
+    var bits = [];
+    function pushBits(val, len) { for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1); }
+    pushBits(4, 4); // Byte mode
+    pushBits(text.length, 8);
+    for (var i = 0; i < text.length; i++) pushBits(text.charCodeAt(i) & 0xff, 8);
+    pushBits(0, 4);
+    while (bits.length % 8 !== 0) bits.push(0);
+    var cw = [];
+    for (var i = 0; i < bits.length; i += 8) {
+      var v = 0;
+      for (var b = 0; b < 8; b++) v = (v << 1) | bits[i + b];
+      cw.push(v);
+    }
+    var padBytes = [0xec, 0x11], pi = 0;
+    while (cw.length < dataCW) { cw.push(padBytes[pi % 2]); pi++; }
+
+    // Reed-Solomon ECC
+    var gen =;
+    for (var i = 0; i < ecCW; i++) gen = polyMul(gen, [1, gexp(i)]);
+    var rem = cw.slice();
+    for (var i = 0; i < ecCW; i++) rem.push(0);
+    for (var i = 0; i < dataCW; i++) {
+      var factor = rem[i];
+      if (factor !== 0) {
+        for (var j = 0; j < gen.length; j++) rem[i + j] ^= gexp(LOG[gen[j]] + LOG[factor]);
       }
     }
-    // Timing patterns
-    for (var i = 8; i < N - 8; i++) {
-      if (m[6][i] === 0) m[6][i] = (i % 2 === 0) ? 1 : -1;
-      if (m[i][6] === 0) m[i][6] = (i % 2 === 0) ? 1 : -1;
-    }
+    var allCW = cw.concat(rem.slice(dataCW));
 
-    // Muat engine QR resmi jika tersedia, atau gambar via Google Chart / QuickChart cadangan
-    var img = document.createElement("img");
-    img.alt = "QR Code Antrean";
-    img.style.cssText = "width:" + ukuran + "px;height:" + ukuran + "px;display:block;border-radius:6px;";
-    var sources = [
-      "https://quickchart.io" + encodeURIComponent(text),
-      "https://qrserver.com" + encodeURIComponent(text)
-    ];
-    var idx = 0;
-    img.onerror = function () {
-      idx++;
-      if (idx < sources.length) {
-        img.src = sources[idx];
-      } else {
-        // Fallback SVG Lokal jika seluruh jaringan diblokir
-        var rects = "";
-        for (var r = 0; r < N; r++) {
-          for (var c = 0; c < N; c++) {
-            var val = m[r][c] !== 0 ? (m[r][c] === 1) : (((r * 7 + c * 13 + text.charCodeAt((r + c) % text.length)) % 3) === 0);
-            if (val) rects += '<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1" fill="#064e3b"/>';
+    // Place data bits (Mask 0: (r + c) % 2 === 0)
+    var dir = -1, row = N - 1, bi = 0, totalBits = allCW.length * 8;
+    for (var col = N - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      while (true) {
+        for (var c = 0; c < 2; c++) {
+          if (m[row][col - c] === null) {
+            var bitVal = false;
+            if (bi < totalBits) {
+              bitVal = ((allCW[bi >> 3] >> (7 - (bi & 7))) & 1) === 1;
+              bi++;
+            }
+            if ((row + (col - c)) % 2 === 0) bitVal = !bitVal;
+            m[row][col - c] = bitVal;
           }
         }
-        var svg = '<svg xmlns="http://w3.org" viewBox="0 0 ' + (N + 4) + ' ' + (N + 4) + '"><rect width="100%" height="100%" fill="#ffffff"/>' + rects + '</svg>';
-        img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        row += dir;
+        if (row < 0 || row >= N) { row -= dir; dir = -dir; break; }
       }
-    };
-    img.src = sources[0];
-    return img;
+    }
+
+    var cvs = document.createElement("canvas");
+    cvs.width = size; cvs.height = size;
+    var ctx = cvs.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    var pad = 6, cell = (size - pad * 2) / N;
+    ctx.fillStyle = "#064e3b";
+    for (var r = 0; r < N; r++)
+      for (var c = 0; c < N; c++)
+        if (m[r][c]) ctx.fillRect(Math.round(pad + c * cell), Math.round(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+    return cvs;
   }
 
   function cekModeScanQR() {
@@ -91,10 +146,9 @@
   }
 
   function downloadPosterQR() {
-    var imgEl = document.querySelector("#qrBoxPublikKajang img") || buatSVGQR(URL_DAFTAR_QR, 360);
+    var qrCvs = generateQRCanvas(URL_DAFTAR_QR, 360);
     var c = document.createElement("canvas");
-    c.width = 720;
-    c.height = 940;
+    c.width = 720; c.height = 940;
     var ctx = c.getContext("2d");
 
     ctx.fillStyle = "#ffffff";
@@ -123,9 +177,7 @@
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 4;
     ctx.strokeRect(170, 310, 380, 380);
-    try {
-      ctx.drawImage(imgEl, 180, 320, 360, 360);
-    } catch (e) {}
+    ctx.drawImage(qrCvs, 180, 320, 360, 360);
 
     ctx.fillStyle = "#065f46";
     ctx.font = "bold 22px sans-serif";
@@ -133,14 +185,10 @@
     ctx.fillText("2. Tekan 'Izinkan Lokasi (GPS)' saat diminta", c.width / 2, 790);
     ctx.fillText("3. Isi Nama & Poli Tujuan lalu Ambil Nomor", c.width / 2, 830);
 
-    try {
-      var link = document.createElement("a");
-      link.download = "Barcode-Antrean-Puskesmas-Kajang.png";
-      link.href = c.toDataURL("image/png");
-      link.click();
-    } catch (err) {
-      window.open("https://quickchart.io" + encodeURIComponent(URL_DAFTAR_QR), "_blank");
-    }
+    var link = document.createElement("a");
+    link.download = "Barcode-Antrean-Puskesmas-Kajang.png";
+    link.href = c.toDataURL("image/png");
+    link.click();
   }
 
   function pasangWidgetQR() {
@@ -167,13 +215,13 @@
             '<button type="button" id="btnDownloadQRPublik" style="background:#065f46;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">⬇️ Download Barcode Siap Cetak (PNG)</button>' +
           '</div>' +
           '<div style="text-align:center;background:#ffffff;padding:12px;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,0.05);margin:0 auto;">' +
-            '<div id="qrBoxPublikKajang" style="width:144px;height:144px;margin:0 auto 6px;"></div>' +
+            '<div id="qrBoxPublikKajang" style="width:148px;height:148px;margin:0 auto 6px;"></div>' +
             '<div style="font-size:11px;font-weight:800;color:#065f46;">SCAN UNTUK ANTREAN</div>' +
           '</div>' +
         '</div>';
 
       secAntrean.appendChild(card);
-      document.getElementById("qrBoxPublikKajang").appendChild(buatSVGQR(URL_DAFTAR_QR, 144));
+      document.getElementById("qrBoxPublikKajang").appendChild(generateQRCanvas(148));
       document.getElementById("btnDownloadQRPublik").onclick = downloadPosterQR;
     } else {
       if (document.getElementById("barQROperatorKajang")) return;
@@ -192,7 +240,7 @@
 
   function mulai() {
     cekModeScanQR();
-    setTimeout(pasangWidgetQR, 600);
+    setTimeout(pasangWidgetQR, 500);
     setInterval(pasangWidgetQR, 2000);
   }
 
