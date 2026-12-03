@@ -830,18 +830,18 @@
   </script>
   <script src="auth-pegawai.js"></script>
   <script>
-    (function(){
-      var u = ["https", "unpkg.com", "leaflet@1.9.4", "dist", ""].join("/").replace("https/", "https://");
-      var c = document.createElement("link");
-      c.rel = "stylesheet";
-      c.href = u + "leaflet.css";
-      document.head.appendChild(c);
-      var s = document.createElement("script");
-      s.src = u + "leaflet.js";
-      document.head.appendChild(s);
-    })();
+  (function(){
+    var wadahPeta = document.getElementById("map") || document.getElementById("petaPuskesmas") || document.querySelector("[id*='map' i]");
+    if (wadahPeta) {
+      wadahPeta.innerHTML = '<iframe title="Peta BLUD UPT Puskesmas Kajang" width="100%" height="100%" style="min-height:320px;border:0;border-radius:12px;display:block;" src="https://openstreetmap.org"></iframe>';
+    }
+  })();
   </script>
   <script src="db-sync.js"></script>
+  <script src="antrean-sync.js?v=13"></script>
+  <script src="ulasan-darurat.js?v=5"></script>
+</body>
+</html>
   <script src="antrean-sync.js?v=10"></script>
   <script src="ulasan-darurat.js?v=2"></script>
 </body>
