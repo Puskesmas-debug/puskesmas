@@ -268,7 +268,40 @@ function pasangFormPublik() {
     muatDataOperator();
     setInterval(muatDataOperator, 4000);
   }
-
   setInterval(pasangFormPublik, 800);
   setInterval(pasangBoxOperator, 800);
+
+  function sinkronAngkaBeranda() {
+    if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
+    fetch(SB_URL + "?select=nomor,poli,waktu&order=id.desc", { headers: HDR })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        var elNomor = document.getElementById("displayNomorTerakhir") || document.querySelector(".antrean-terakhir, #nomorTerakhir");
+        var elTotal = document.getElementById("displayTotalPasien") || document.querySelector(".total-pasien, #totalPasien");
+        var elPoli = document.getElementById("displayPoliTerakhir") || document.querySelector(".poli-terakhir, #poliTerakhir");
+
+        var semuaKartu = document.querySelectorAll("div, h2, h3, p, span");
+        for (var i = 0; i < semuaKartu.length; i++) {
+          var txt = (semuaKartu[i].textContent || "").trim();
+          if (/^[A-D]-\d{3}$/.test(txt) && semuaKartu[i].children.length === 0) {
+            elNomor = semuaKartu[i];
+          }
+        }
+
+        if (rows.length === 0) {
+          if (elNomor) elNomor.textContent = "A-000";
+          if (elTotal) elTotal.textContent = "0";
+          if (elPoli) elPoli.textContent = "Belum Ada";
+        } else {
+          if (elNomor) elNomor.textContent = rows[0].nomor || "A-000";
+          if (elTotal) elTotal.textContent = String(rows.length);
+          if (elPoli) elPoli.textContent = rows[0].poli || "Poli Umum";
+        }
+      })
+      .catch(function () {});
+  }
+
+  setTimeout(sinkronAngkaBeranda, 800);
+  setInterval(sinkronAngkaBeranda, 4000);
 })();
