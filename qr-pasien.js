@@ -68,19 +68,21 @@
   setTimeout(pasangWidgetQR, 500);
   setInterval(pasangWidgetQR, 2000);
   function perbaikiTombolGoogleMaps() {
-  var linkMaps = "https://google.com" + "/maps/dir/?api=1&destination=-5.3275,120.2850";
+    var linkMaps = "https://google.com" + "/maps/dir/?api=1&destination=-5.3275,120.2850";
     var tombols = document.querySelectorAll("a, button");
     for (var i = 0; i < tombols.length; i++) {
-      if (/Petunjuk Arah Google Maps/i.test(tombols[i].textContent || "")) {
+      var txt = (tombols[i].textContent || "").trim();
+      if (/Petunjuk Arah|Google Maps/i.test(txt)) {
         if (tombols[i].tagName === "A") {
-          tombols[i].href = linkMaps;
-          tombols[i].target = "_blank";
-          tombols[i].rel = "noopener";
+          tombols[i].setAttribute("href", linkMaps);
+          tombols[i].setAttribute("target", "_blank");
+          tombols[i].setAttribute("rel", "noopener noreferrer");
+          tombols[i].onclick = null;
+        } else {
+          tombols[i].onclick = function () {
+            window.location.assign(linkMaps);
+          };
         }
-        tombols[i].onclick = function (e) {
-          e.preventDefault();
-          window.open(linkMaps, "_blank");
-        };
       }
     }
   }
