@@ -68,7 +68,7 @@
   setTimeout(pasangWidgetQR, 500);
   setInterval(pasangWidgetQR, 2000);
   function perbaikiTombolGoogleMaps() {
-    var linkMaps = "https://google.com" + "/maps/dir/?api=1&destination=-5.3275,120.2850";
+    var linkMaps = "https://google.com" + "/maps/search/?api=1&query=UPT+Puskesmas+Kajang+Bulukumba";
     var tombols = document.querySelectorAll("a, button");
     for (var i = 0; i < tombols.length; i++) {
       var txt = (tombols[i].textContent || "").trim();
