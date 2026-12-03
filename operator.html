@@ -244,9 +244,10 @@
           '<td><small>' + i.perangkat + '</small></td>' +
           '<td><span class="' + badgeCls + '">' + i.statusLokasi + '</span><br><small id="alamatGPS_' + idx + '" style="color:#0f172a;font-weight:600;display:block;margin-top:3px;">📍 Mendeteksi nama jalan/desa...</small><small style="color:#64748b;">' + i.koordinat + '</small> • <a href="' + linkMaps + '" target="_blank" style="color:#0284c7;font-weight:bold;">Buka Google Maps</a></td>' +
           '<td style="white-space:nowrap;">' +
-            '<button type="button" onclick="bukaModalEdit(' + idx + ')" class="btn" style="background:#d97706;padding:6px 10px;margin-right:4px;">Edit</button>' +
-            '<button type="button" onclick="hapusSatuData(' + idx + ')" class="btn" style="background:#dc2626;padding:6px 10px;">Hapus</button>' +
-          '</td>' +
+          '<button type="button" onclick="bukaModalEdit(' + idx + ')" class="btn" style="background:#d97706;padding:6px 10px;margin-right:4px;">Edit</button>' +
+          '<button type="button" onclick="hapusHistoryAbsen(' + idx + ')" class="btn" style="background:#2563eb;padding:6px 10px;margin-right:4px;" title="Hapus riwayat absensi ini saja, akun pegawai tetap tersimpan">Hapus History</button>' +
+          '<button type="button" onclick="hapusPermanenAkun(' + idx + ')" class="btn" style="background:#dc2626;padding:6px 10px;" title="Hapus akun email pegawai secara permanen agar bisa daftar kembali">Hapus Akun</button>' +
+         '</td>' +
         '</tr>';
       }
       tb.innerHTML = html;
@@ -287,14 +288,40 @@
       muatDataMonitoring();
     }
 
-    function hapusSatuData(idx) {
+    function hapusHistoryAbsen(idx) {
       var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
       var item = logs[idx];
       if (!item) return;
-      if (confirm('Hapus data absensi milik ' + item.nama + ' (' + item.tanggal + ' Jam ' + item.jam + ')?')) {
+      if (confirm('Hapus riwayat kehadiran milik ' + item.nama + ' (' + item.tanggal + ' Jam ' + item.jam + ')?\n\nCatatan: Akun email pegawai TETAP TERSIMPAN dan tidak perlu daftar ulang.')) {
         logs.splice(idx, 1);
         localStorage.setItem('logAbsensiKajang', JSON.stringify(logs));
         muatDataMonitoring();
+      }
+    }
+
+    function hapusPermanenAkun(idx) {
+      var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
+      var item = logs[idx];
+      if (!item) return;
+      if (confirm('PERINGATAN: Hapus PERMANEN akun pegawai milik ' + item.nama + ' (NIP: ' + (item.nip || '-') + ')?\n\nPegawai harus mendaftar ulang menggunakan emailnya setelah akun ini dihapus.')) {
+        var kunciAkun = ['akunPegawaiKajang', 'daftarPegawaiKajang', 'usersPegawaiKajang', 'pegawaiKajang'];
+        for (var k = 0; k < kunciAkun.length; k++) {
+          var arr = JSON.parse(localStorage.getItem(kunciAkun[k]) || 'null');
+          if (Array.isArray(arr)) {
+            arr = arr.filter(function(u) {
+              return (u.nip !== item.nip) && (u.nama !== item.nama) && (!item.email || u.email !== item.email);
+            });
+            localStorage.setItem(kunciAkun[k], JSON.stringify(arr));
+          }
+        }
+        var daftarReset = JSON.parse(localStorage.getItem('akunDihapusKajang') || '[]');
+        daftarReset.push({ nama: item.nama, nip: item.nip || '', email: item.email || '', waktu: Date.now() });
+        localStorage.setItem('akunDihapusKajang', JSON.stringify(daftarReset));
+
+        logs = logs.filter(function(l) { return (l.nip !== item.nip) && (l.nama !== item.nama); });
+        localStorage.setItem('logAbsensiKajang', JSON.stringify(logs));
+        muatDataMonitoring();
+        alert('Akun pegawai ' + item.nama + ' berhasil dihapus permanen. Pegawai sekarang dapat mendaftar kembali.');
       }
     }
 
