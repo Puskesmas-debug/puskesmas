@@ -13,7 +13,7 @@
     navigator.geolocation.watchPosition(function (pos) {
       cachedLat = pos.coords.latitude.toFixed(6);
       cachedLng = pos.coords.longitude.toFixed(6);
-    }, function () {}, { enableHighAccuracy: true, maximumAge: 30000 });
+}, function () {}, { enableHighAccuracy: false, maximumAge: 60000 });
   }
 
 function pasangFormPublik() {
