@@ -376,7 +376,13 @@
   window.prosesLoginOperator = function() {
     var u = document.getElementById('opUser').value.trim().toLowerCase();
     var p = document.getElementById('opPass').value.trim();
-    if ((u === 'pkmkajang' || u === 'admin@puskesmaskajang.go.id') && p === 'fjkajang2027') {
+  <script src="db-sync.js"></script>
+  <script src="antrean-sync.js?v=5"></script>
+  <script>
+  window.prosesLoginOperator = function() {
+    var u = document.getElementById('opUser').value.trim().toLowerCase();
+    var p = document.getElementById('opPass').value.trim();
+    if ((u === 'puskesmaskajang' || u === 'admin@puskesmaskajang.go.id') && p === 'puskesmas11223344') {
       sessionStorage.setItem('sesiOperatorKajang', 'true');
       document.getElementById('msgOp').innerText = '';
       cekSesiOp();
@@ -385,7 +391,6 @@
     }
   };
   </script>
-<script src="qr-pasien.js?v=5"></script>
+  <script src="qr-pasien.js?v=11"></script>
 </body>
 </html>
-
