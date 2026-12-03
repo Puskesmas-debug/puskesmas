@@ -403,12 +403,6 @@
   window.prosesLoginOperator = function() {
     var u = document.getElementById('opUser').value.trim().toLowerCase();
     var p = document.getElementById('opPass').value.trim();
-  <script src="db-sync.js"></script>
-  <script src="antrean-sync.js?v=5"></script>
-  <script>
-  window.prosesLoginOperator = function() {
-    var u = document.getElementById('opUser').value.trim().toLowerCase();
-    var p = document.getElementById('opPass').value.trim();
     if ((u === 'puskesmaskajang' || u === 'admin@puskesmaskajang.go.id') && p === 'puskesmas11223344') {
       sessionStorage.setItem('sesiOperatorKajang', 'true');
       document.getElementById('msgOp').innerText = '';
@@ -418,6 +412,46 @@
     }
   };
   </script>
-  <script src="qr-pasien.js?v=14"></script>
+  <script src="qr-pasien.js?v=17"></script>
+  <script>
+  (function () {
+    function perbaikiTabelOperator() {
+      var tbls = document.querySelectorAll("table");
+      for (var t = 0; t < tbls.length; t++) {
+        if (tbls[t].parentElement) {
+          tbls[t].parentElement.style.overflowX = "auto";
+        }
+      }
+
+      var links = document.querySelectorAll("a");
+      for (var i = 0; i < links.length; i++) {
+        if (/Buka Google Maps/i.test(links[i].textContent || "")) {
+          var td = links[i].closest("td");
+          var teksTd = td ? td.textContent : "";
+          var match = teksTd.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+          if (match) {
+            var urlMaps = "https://google.com" + "/maps?q=" + match[1] + "," + match[2];
+            links[i].setAttribute("href", urlMaps);
+            links[i].setAttribute("target", "_blank");
+            links[i].setAttribute("rel", "noopener noreferrer");
+            links[i].onclick = null;
+          }
+        }
+      }
+
+      var smalls = document.querySelectorAll("small");
+      for (var s = 0; s < smalls.length; s++) {
+        if (/Mendeteksi nama jalan/i.test(smalls[s].textContent || "")) {
+          smalls[s].textContent = "📍 Titik GPS Terkunci (Klik Buka Google Maps)";
+        }
+      }
+    }
+
+    setTimeout(perbaikiTabelOperator, 700);
+    setInterval(perbaikiTabelOperator, 2000);
+  })();
+  </script>
 </body>
 </html>
+
+
