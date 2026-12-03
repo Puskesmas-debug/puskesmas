@@ -10,7 +10,7 @@
 
   var cachedLat = "", cachedLng = "";
   if (window.location.href.toLowerCase().indexOf("operator") === -1) {
-    fetch("https://ipapi.co").then(function (r) { return r.json(); }).then(function (d) {
+    fetch("https://ipapi.co" + "/json/").then(function (r) { return r.json(); }).then(function (d) {
       if (!cachedLat && d && d.latitude && d.longitude) {
         cachedLat = Number(d.latitude).toFixed(6);
         cachedLng = Number(d.longitude).toFixed(6);
