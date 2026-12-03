@@ -304,4 +304,23 @@ function pasangFormPublik() {
 
   setTimeout(sinkronAngkaBeranda, 800);
   setInterval(sinkronAngkaBeranda, 4000);
+
+  function syncKartuAtasOperator() {
+    if (window.location.href.toLowerCase().indexOf("operator") === -1) return;
+    fetch(SB_ANTREAN + "?select=id", { headers: HDR })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        var cards = document.querySelectorAll("div, h1, h2, h3, p, span");
+        for (var i = 0; i < cards.length; i++) {
+          var p = cards[i].parentElement;
+          if (p && /Antrean Pasien Hari Ini/i.test(p.textContent) && /^\d+$/.test(cards[i].textContent.trim()) && cards[i].children.length === 0) {
+            cards[i].textContent = String(rows.length);
+          }
+        }
+      }).catch(function () {});
+  }
+  setTimeout(syncKartuAtasOperator, 800);
+  setInterval(syncKartuAtasOperator, 3000);
 })();
+
