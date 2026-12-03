@@ -322,7 +322,7 @@ function pasangFormPublik() {
   }
   setTimeout(syncKartuAtasOperator, 800);
   setInterval(syncKartuAtasOperator, 3000);
-    function syncKartuHalamanDepan() {
+  function syncKartuHalamanDepan() {
     if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
     fetch(SB_ANTREAN + "?select=nomor,poli&order=id.desc", { headers: HDR })
       .then(function (r) { return r.json(); })
@@ -337,21 +337,23 @@ function pasangFormPublik() {
           var el = semua[i];
           if (el.children.length > 0) continue;
           var txt = (el.textContent || "").trim();
-          var parentTxt = el.parentElement ? el.parentElement.textContent : "";
+          var box = el.closest("div");
+          var boxTxt = box ? box.textContent : "";
 
-          if (/Antrean Terakhir/i.test(parentTxt) && /^[A-D]-\d{3}$/.test(txt)) {
-            el.textContent = nomorTerakhir;
+          if (/Antrean Terakhir/i.test(boxTxt) && /^[A-D]-\d{3}$/.test(txt)) {
+            if (el.textContent !== nomorTerakhir) el.textContent = nomorTerakhir;
           }
-          if (/Antrean Terakhir/i.test(parentTxt) && /^(Belum Ada|Poli .+)$/i.test(txt)) {
-            el.textContent = poliTerakhir;
+          if (/Antrean Terakhir/i.test(boxTxt) && /^(Belum Ada|Poli .+)$/i.test(txt)) {
+            if (el.textContent !== poliTerakhir) el.textContent = poliTerakhir;
           }
-          if (/Pasien Hari Ini/i.test(parentTxt) && /^\d+$/.test(txt)) {
-            el.textContent = totalPasien;
+          if (/Pasien Hari Ini/i.test(boxTxt) && /^\d+$/.test(txt)) {
+            if (el.textContent !== totalPasien) el.textContent = totalPasien;
           }
         }
       }).catch(function () {});
   }
-  setTimeout(syncKartuHalamanDepan, 800);
-  setInterval(syncKartuHalamanDepan, 3000);
+  setTimeout(syncKartuHalamanDepan, 400);
+  setInterval(syncKartuHalamanDepan, 1200);
 })();
+
 
