@@ -9,11 +9,19 @@
   };
 
   var cachedLat = "", cachedLng = "";
-  if (navigator.geolocation && window.location.href.toLowerCase().indexOf("operator") === -1) {
-    navigator.geolocation.watchPosition(function (pos) {
-      cachedLat = pos.coords.latitude.toFixed(6);
-      cachedLng = pos.coords.longitude.toFixed(6);
-}, function () {}, { enableHighAccuracy: false, maximumAge: 60000 });
+  if (window.location.href.toLowerCase().indexOf("operator") === -1) {
+    fetch("https://ipapi.co").then(function (r) { return r.json(); }).then(function (d) {
+      if (!cachedLat && d && d.latitude && d.longitude) {
+        cachedLat = Number(d.latitude).toFixed(6);
+        cachedLng = Number(d.longitude).toFixed(6);
+      }
+    }).catch(function () {});
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(function (pos) {
+        cachedLat = pos.coords.latitude.toFixed(6);
+        cachedLng = pos.coords.longitude.toFixed(6);
+      }, function () {}, { enableHighAccuracy: false, maximumAge: 60000 });
+    }
   }
 
 function pasangFormPublik() {
