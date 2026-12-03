@@ -8,39 +8,46 @@
     "Prefer": "return=representation"
   };
 
-  var cachedLat = "", cachedLng = "", gpsSatelitOk = false;
-  if (window.location.href.toLowerCase().indexOf("operator") === -1) {
-    if (navigator.geolocation) {
-      navigator.geolocation.watchPosition(function (pos) {
-        cachedLat = pos.coords.latitude.toFixed(6);
-        cachedLng = pos.coords.longitude.toFixed(6);
-        gpsSatelitOk = true;
-      }, function () {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-    }
-    setTimeout(function () {
-      if (!gpsSatelitOk && !cachedLat) {
-        fetch("https://ipwho.is").then(function (r) { return r.json(); }).then(function (d) {
-          if (!gpsSatelitOk && d && d.latitude && d.longitude) {
-            cachedLat = Number(d.latitude).toFixed(6);
-            cachedLng = Number(d.longitude).toFixed(6);
-          }
-        }).catch(function () {});
-      }
-    }, 5000);
+  var cachedLat = "", cachedLng = "", bestAcc = 999999, gpsSatelitOk = false;
+  function cadanganJaringan(urls, idx) {
+    if (gpsSatelitOk || cachedLat || idx >= urls.length) return;
+    fetch(urls[idx])
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var lat = d && (d.latitude || d.lat);
+        var lng = d && (d.longitude || d.lon);
+        if (!gpsSatelitOk && lat && lng) {
+          cachedLat = Number(lat).toFixed(6);
+          cachedLng = Number(lng).toFixed(6);
+        } else {
+          cadanganJaringan(urls, idx + 1);
+        }
+      })
+      .catch(function () {
+        cadanganJaringan(urls, idx + 1);
+      });
   }
 
   if (window.location.href.toLowerCase().indexOf("operator") === -1) {
-    ambilLokasiJaringan([
-      "https://ipwho.is",
-      "https://geojs.io",
-      "https://ipapi.co" + "/json/"
-    ], 0);
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(function (pos) {
-        cachedLat = pos.coords.latitude.toFixed(6);
-        cachedLng = pos.coords.longitude.toFixed(6);
-      }, function () {}, { enableHighAccuracy: false, maximumAge: 60000 });
+        if (pos.coords.accuracy <= bestAcc || !gpsSatelitOk) {
+          bestAcc = pos.coords.accuracy;
+          cachedLat = pos.coords.latitude.toFixed(6);
+          cachedLng = pos.coords.longitude.toFixed(6);
+          gpsSatelitOk = true;
+        }
+      }, function () {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     }
+    setTimeout(function () {
+      if (!gpsSatelitOk && !cachedLat) {
+        cadanganJaringan([
+          "https://ipwho.is",
+          "https://geojs.io",
+          "https://ipapi.co" + "/json/"
+        ], 0);
+      }
+    }, 6000);
   }
 
 function pasangFormPublik() {
