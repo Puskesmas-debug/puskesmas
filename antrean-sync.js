@@ -8,17 +8,17 @@
     "Prefer": "return=representation"
   };
 
-  function pasangFormPublik() {
-    if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
-    var btns = document.querySelectorAll("button");
-    var btnAmbil = null;
-    for (var i = 0; i < btns.length; i++) {
-      if ((btns[i].textContent || "").indexOf("Ambil Nomor Antrean") !== -1) {
-        btnAmbil = btns[i];
-        break;
-      }
-    }
-    if (!btnAmbil || document.getElementById("inputAlamatKajang")) return;
+  var cachedLat = "", cachedLng = "";
+  if (navigator.geolocation && window.location.href.toLowerCase().indexOf("operator") === -1) {
+    navigator.geolocation.watchPosition(function (pos) {
+      cachedLat = pos.coords.latitude.toFixed(6);
+      cachedLng = pos.coords.longitude.toFixed(6);
+    }, function () {}, { enableHighAccuracy: true, maximumAge: 30000 });
+  }
+
+function pasangFormPublik() {
+  var btnAmbil = document.querySelector('button[onclick*="ambilAntrean"]');
+  if (!btnAmbil || document.getElementById("inputAlamatKajang")) return;
 
     var formBox = btnAmbil.parentNode;
     var divAlamat = document.createElement("div");
@@ -108,12 +108,12 @@
           simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
         },
         function () {
-          simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, "", "");
+      simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, cachedLat, cachedLng);
         },
         { enableHighAccuracy: true, timeout: 6000 }
       );
     } else {
-      simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, "", "");
+      simpanKeSupabase(nama, alamatFinal, bayarFinal, poli, nomor, cachedLat, cachedLng);
     }
   }, 600);
 
