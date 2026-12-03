@@ -1,9 +1,8 @@
 (function () {
   var URL_DAFTAR_QR = "https://github.io";
 
-  // --- ENCODER QR CODE CANVAS MURNI (100% LOKAL, TANPA INTERNET/API LUAR) ---
+  // --- ENCODER QR CODE CANVAS MANDIRI (VERSION 6-L, BEBAS ERROR) ---
   function generateQRCanvas(text, size) {
-    // Gunakan library QRCode ringan inline (Version 4-L, Byte mode)
     var EXP = new Array(256), LOG = new Array(256);
     for (var i = 0; i < 8; i++) EXP[i] = 1 << i;
     for (var i = 8; i < 256; i++) EXP[i] = EXP[i - 4] ^ EXP[i - 5] ^ EXP[i - 6] ^ EXP[i - 8];
@@ -18,8 +17,7 @@
       return res;
     }
 
-    // Version 5-L: 37x37 modules, kapasitas 106 byte (cukup untuk URL panjang)
-    var ver = 5, N = ver * 4 + 17, totalCW = 134, dataCW = 108, ecCW = 26;
+    var N = 41, dataPerBlock = 68, ecPerBlock = 18;
     var m = [];
     for (var r = 0; r < N; r++) { m[r] = []; for (var c = 0; c < N; c++) m[r][c] = null; }
 
@@ -35,17 +33,15 @@
     }
     finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
 
-    // Alignment pattern Version 5 at (30, 30)
     for (var r = -2; r <= 2; r++)
       for (var c = -2; c <= 2; c++)
-        m[30 + r][30 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0));
+        m[34 + r][34 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0));
 
     for (var i = 8; i < N - 8; i++) {
       if (m[6][i] === null) m[6][i] = (i % 2 === 0);
       if (m[i][6] === null) m[i][6] = (i % 2 === 0);
     }
 
-    // Format info (ECC L = 01, Mask 0 = 000 -> BCH = 0x77c4)
     var fmt = 0x77c4;
     for (var i = 0; i < 15; i++) {
       var bit = ((fmt >> i) & 1) === 1;
@@ -58,10 +54,10 @@
     }
     m[N - 8][8] = true;
 
-    // Encode byte stream
+    var totalDataCW = dataPerBlock * 2;
     var bits = [];
     function pushBits(val, len) { for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1); }
-    pushBits(4, 4); // Byte mode
+    pushBits(4, 4);
     pushBits(text.length, 8);
     for (var i = 0; i < text.length; i++) pushBits(text.charCodeAt(i) & 0xff, 8);
     pushBits(0, 4);
@@ -73,22 +69,36 @@
       cw.push(v);
     }
     var padBytes = [0xec, 0x11], pi = 0;
-    while (cw.length < dataCW) { cw.push(padBytes[pi % 2]); pi++; }
+    while (cw.length < totalDataCW) { cw.push(padBytes[pi % 2]); pi++; }
 
-    // Reed-Solomon ECC
-    var gen =;
-    for (var i = 0; i < ecCW; i++) gen = polyMul(gen, [1, gexp(i)]);
-    var rem = cw.slice();
-    for (var i = 0; i < ecCW; i++) rem.push(0);
-    for (var i = 0; i < dataCW; i++) {
-      var factor = rem[i];
-      if (factor !== 0) {
-        for (var j = 0; j < gen.length; j++) rem[i + j] ^= gexp(LOG[gen[j]] + LOG[factor]);
-      }
+    var gen = new Array(1);
+    gen[0] = 1;
+    for (var i = 0; i < ecPerBlock; i++) {
+      var term = new Array(2);
+      term[0] = 1;
+      term[1] = gexp(i);
+      gen = polyMul(gen, term);
     }
-    var allCW = cw.concat(rem.slice(dataCW));
 
-    // Place data bits (Mask 0: (r + c) % 2 === 0)
+    function calcEC(block) {
+      var rem = block.slice();
+      for (var i = 0; i < ecPerBlock; i++) rem.push(0);
+      for (var i = 0; i < dataPerBlock; i++) {
+        var factor = rem[i];
+        if (factor !== 0) {
+          for (var j = 0; j < gen.length; j++) rem[i + j] ^= gexp(LOG[gen[j]] + LOG[factor]);
+        }
+      }
+      return rem.slice(dataPerBlock);
+    }
+
+    var b1 = cw.slice(0, dataPerBlock);
+    var b2 = cw.slice(dataPerBlock, totalDataCW);
+    var ec1 = calcEC(b1), ec2 = calcEC(b2);
+    var allCW = [];
+    for (var i = 0; i < dataPerBlock; i++) { allCW.push(b1[i]); allCW.push(b2[i]); }
+    for (var i = 0; i < ecPerBlock; i++) { allCW.push(ec1[i]); allCW.push(ec2[i]); }
+
     var dir = -1, row = N - 1, bi = 0, totalBits = allCW.length * 8;
     for (var col = N - 1; col > 0; col -= 2) {
       if (col === 6) col--;
