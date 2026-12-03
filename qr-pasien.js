@@ -67,4 +67,23 @@
   cekModeScanQR();
   setTimeout(pasangWidgetQR, 500);
   setInterval(pasangWidgetQR, 2000);
+  function perbaikiTombolGoogleMaps() {
+  var linkMaps = "https://google.com" + "/maps/dir/?api=1&destination=-5.3275,120.2850";
+    var tombols = document.querySelectorAll("a, button");
+    for (var i = 0; i < tombols.length; i++) {
+      if (/Petunjuk Arah Google Maps/i.test(tombols[i].textContent || "")) {
+        if (tombols[i].tagName === "A") {
+          tombols[i].href = linkMaps;
+          tombols[i].target = "_blank";
+          tombols[i].rel = "noopener";
+        }
+        tombols[i].onclick = function (e) {
+          e.preventDefault();
+          window.open(linkMaps, "_blank");
+        };
+      }
+    }
+  }
+  setTimeout(perbaikiTombolGoogleMaps, 800);
+  setInterval(perbaikiTombolGoogleMaps, 2500);
 })();
