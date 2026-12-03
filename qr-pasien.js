@@ -92,7 +92,7 @@
       pi++;
     }
 
-    var gen =;
+    var gen = new Array(1); gen[0] = 1;
     for (var i = 0; i < ecPerBlock; i++) {
       gen = polyMul(gen, [1, gexp(i)]);
     }
