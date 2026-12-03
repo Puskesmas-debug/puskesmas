@@ -322,5 +322,36 @@ function pasangFormPublik() {
   }
   setTimeout(syncKartuAtasOperator, 800);
   setInterval(syncKartuAtasOperator, 3000);
+    function syncKartuHalamanDepan() {
+    if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
+    fetch(SB_ANTREAN + "?select=nomor,poli&order=id.desc", { headers: HDR })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        var nomorTerakhir = rows.length ? (rows[0].nomor || "A-000") : "A-000";
+        var poliTerakhir = rows.length ? (rows[0].poli || "Poli Umum") : "Belum Ada";
+        var totalPasien = String(rows.length);
+
+        var semua = document.querySelectorAll("div, h1, h2, h3, p, span, strong");
+        for (var i = 0; i < semua.length; i++) {
+          var el = semua[i];
+          if (el.children.length > 0) continue;
+          var txt = (el.textContent || "").trim();
+          var parentTxt = el.parentElement ? el.parentElement.textContent : "";
+
+          if (/Antrean Terakhir/i.test(parentTxt) && /^[A-D]-\d{3}$/.test(txt)) {
+            el.textContent = nomorTerakhir;
+          }
+          if (/Antrean Terakhir/i.test(parentTxt) && /^(Belum Ada|Poli .+)$/i.test(txt)) {
+            el.textContent = poliTerakhir;
+          }
+          if (/Pasien Hari Ini/i.test(parentTxt) && /^\d+$/.test(txt)) {
+            el.textContent = totalPasien;
+          }
+        }
+      }).catch(function () {});
+  }
+  setTimeout(syncKartuHalamanDepan, 800);
+  setInterval(syncKartuHalamanDepan, 3000);
 })();
 
