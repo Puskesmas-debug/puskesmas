@@ -9,13 +9,31 @@
   };
 
   var cachedLat = "", cachedLng = "";
+  function ambilLokasiJaringan(urls, idx) {
+    if (cachedLat || idx >= urls.length) return;
+    fetch(urls[idx])
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var lat = d && (d.latitude || d.lat);
+        var lng = d && (d.longitude || d.lon);
+        if (!cachedLat && lat && lng) {
+          cachedLat = Number(lat).toFixed(6);
+          cachedLng = Number(lng).toFixed(6);
+        } else {
+          ambilLokasiJaringan(urls, idx + 1);
+        }
+      })
+      .catch(function () {
+        ambilLokasiJaringan(urls, idx + 1);
+      });
+  }
+
   if (window.location.href.toLowerCase().indexOf("operator") === -1) {
-    fetch("https://ipapi.co" + "/json/").then(function (r) { return r.json(); }).then(function (d) {
-      if (!cachedLat && d && d.latitude && d.longitude) {
-        cachedLat = Number(d.latitude).toFixed(6);
-        cachedLng = Number(d.longitude).toFixed(6);
-      }
-    }).catch(function () {});
+    ambilLokasiJaringan([
+      "https://ipwho.is",
+      "https://geojs.io",
+      "https://ipapi.co" + "/json/"
+    ], 0);
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(function (pos) {
         cachedLat = pos.coords.latitude.toFixed(6);
