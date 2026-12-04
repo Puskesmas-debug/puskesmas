@@ -354,6 +354,32 @@ function pasangFormPublik() {
   }
   setTimeout(syncKartuHalamanDepan, 400);
   setInterval(syncKartuHalamanDepan, 1200);
+  setTimeout(syncKartuHalamanDepan, 400);
+  setInterval(syncKartuHalamanDepan, 1200);
+
+  // --- PENGAMAN ANTI-DOBEL PENDAFTARAN ANTREAN ---
+  (function () {
+    var origFetch = window.fetch;
+    var terakhirKirim = { kunci: "", waktu: 0 };
+
+    window.fetch = function (url, opts) {
+      try {
+        var u = typeof url === "string" ? url : (url && url.url) || "";
+        var method = (opts && opts.method ? opts.method : "GET").toUpperCase();
+        if (u.indexOf("antrean_kajang") !== -1 && method === "POST" && opts && opts.body) {
+          var data = JSON.parse(opts.body);
+          var item = Array.isArray(data) ? data[0] : data;
+          var kunci = (item.nama || "") + "|" + (item.poli || "") + "|" + (item.nomor || "");
+          var sekarang = Date.now();
+          if (kunci === terakhirKirim.kunci && (sekarang - terakhirKirim.waktu) < 4000) {
+            return Promise.resolve(new Response("[]", { status: 201 }));
+          }
+          terakhirKirim = { kunci: kunci, waktu: sekarang };
+        }
+      } catch (e) {}
+      return origFetch.apply(this, arguments);
+    };
+  })();
 })();
 
 
