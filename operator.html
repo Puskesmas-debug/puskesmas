@@ -225,10 +225,39 @@
       document.getElementById('statTotalAntrean').innerText = antrean.length;
 
       var tb = document.getElementById('tbodyMonitoring');
-      if (logs.length === 0) {
-        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Belum ada pegawai yang mengirimkan data absensi.</td></tr>';
-        return;
-      }
+    if (!window._apkLogsCache) window._apkLogsCache = [];
+    if (!window._apkFetchTimer) {
+      window._apkFetchTimer = setInterval(function () {
+        fetch("https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang?poli=eq.GPS_PUSTU_APK&order=id.desc&limit=30", {
+          headers: { "apikey": "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF" }
+        }).then(function (r) { return r.json(); }).then(function (rows) {
+          if (!Array.isArray(rows)) return;
+          window._apkLogsCache = rows.map(function (r) {
+            var meta = { koor: r.alamat || "", foto: "" };
+            try { if (r.alamat && r.alamat.charAt(0) === "{") meta = JSON.parse(r.alamat); } catch (e) {}
+            var parts = String(r.waktu || "").split("|");
+            return {
+              id: r.id,
+              foto: meta.foto || "",
+              tanggal: (parts[0] || "").trim(),
+              jam: (parts[1] || "").trim(),
+              nama: (r.nama || "Pegawai") + " (" + (r.nomor || "Lapangan") + ")",
+              nip: r.bayar || "-",
+              perangkat: "Aplikasi Android GPS",
+              statusLokasi: "LIVE GPS • " + (r.nomor || "Pustu/Poskesdes"),
+              koordinat: meta.koor || "",
+              sah: true
+            };
+          });
+        }).catch(function () {});
+      }, 5000);
+    }
+    logs = (window._apkLogsCache || []).concat(logs || []);
+    if (logs.length === 0) {
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Belum ada pegawai yang mengirim absensi/GPS.</td></tr>';
+      return;
+    }
+
       var html = '';
       for (var idx = 0; idx < logs.length; idx++) {
         var i = logs[idx];
@@ -465,7 +494,16 @@
 
     setTimeout(perbaikiTabelOperator, 700);
     setInterval(perbaikiTabelOperator, 2000);
-  })();
+    })();
+    window.lepasKunciGpsPegawai = function (namaLengkap) {
+      var namaMurni = String(namaLengkap || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      if (!confirm('Lepaskan kunci GPS untuk pegawai "' + namaMurni + '" sekarang?')) return;
+      fetch("https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang", {
+        method: "POST",
+        headers: { "apikey": "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF", "Content-Type": "application/json" },
+        body: JSON.stringify({ nomor: "UNLOCK", nama: namaMurni, alamat: "OPERATOR", poli: "UNLOCK_GPS_APK", bayar: "-", waktu: new Date().toISOString() })
+      }).then(function () { alert("Perintah lepas kunci GPS terkirim ke HP " + namaMurni + "."); });
+    };
   </script>
 </body>
 </html>
