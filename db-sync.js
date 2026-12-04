@@ -289,6 +289,7 @@
             sah: r.sah
           };
         });
+        mapped = mapped.filter(function (x) { return x.statusLokasi !== "DIHAPUS"; });
         localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
         if (typeof callback === "function") callback(mapped);
         perbaruiStatistikPegawaiUnik(mapped);
@@ -358,11 +359,22 @@
         if (logsSesudah.length === 0) {
           fetch(SB_URL + "?id=gt.0", {
             method: "DELETE",
-            headers: HEADERSZ
+            headers: HEADERS
           }).catch(function () {});
         }
       };
     }
+  window.hapusKeSupabaseKajang = function (item) {
+    if (!item) return;
+    var idTarget = item.db_id || item.id;
+    if (idTarget) {
+      fetch(SB_URL + "?id=eq." + encodeURIComponent(idTarget), {
+        method: "PATCH",
+        headers: HEADERS,
+        body: JSON.stringify({ status_lokasi: "DIHAPUS" })
+      }).catch(function () {});
+    }
+  };
 
     window.tarikDataCloudKajang(function () {
       if (typeof window.muatDataMonitoring === "function") window.muatDataMonitoring();
