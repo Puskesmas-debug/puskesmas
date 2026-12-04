@@ -418,6 +418,7 @@
     var p = document.getElementById('opPass').value.trim();
     if ((u === 'puskesmaskajang' || u === 'admin@puskesmaskajang.go.id') && p === 'puskesmas11223344') {
       sessionStorage.setItem('sesiOperatorKajang', 'true');
+      localStorage.setItem('sesiOperatorKajang', 'true');
       document.getElementById('msgOp').innerText = '';
       cekSesiOp();
     } else {
@@ -426,7 +427,6 @@
   };
   </script>
   <script src="qr-pasien.js?v=17"></script>
-  <script src="ulasan-darurat.js?v=7"></script>
   <script>
   (function () {
     function perbaikiTabelOperator() {
