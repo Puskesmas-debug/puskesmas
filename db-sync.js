@@ -289,7 +289,12 @@
             sah: r.sah
           };
         });
-        mapped = mapped.filter(function (x) { return x.statusLokasi !== "DIHAPUS"; });
+      var listDihapus = JSON.parse(localStorage.getItem("idDihapusOperatorKajang") || "[]");
+      mapped = mapped.filter(function (x) {
+        var kunciUnik = String(x.db_id || x.id || "") + "|" + (x.nama || "") + "|" + (x.tanggal || "") + "|" + (x.jam || "");
+        return x.statusLokasi !== "DIHAPUS" && listDihapus.indexOf(kunciUnik) === -1;
+      });
+
         localStorage.setItem("logAbsensiKajang", JSON.stringify(mapped));
         if (typeof callback === "function") callback(mapped);
         perbaruiStatistikPegawaiUnik(mapped);
@@ -367,6 +372,12 @@
   window.hapusKeSupabaseKajang = function (item) {
     if (!item) return;
     var idTarget = item.db_id || item.id;
+    var kunciUnik = String(idTarget || "") + "|" + (item.nama || "") + "|" + (item.tanggal || "") + "|" + (item.jam || "");
+    var listDihapus = JSON.parse(localStorage.getItem("idDihapusOperatorKajang") || "[]");
+    if (listDihapus.indexOf(kunciUnik) === -1) {
+      listDihapus.push(kunciUnik);
+      localStorage.setItem("idDihapusOperatorKajang", JSON.stringify(listDihapus));
+    }
     if (idTarget) {
       fetch(SB_URL + "?id=eq." + encodeURIComponent(idTarget), {
         method: "PATCH",
