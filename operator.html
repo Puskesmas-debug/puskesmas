@@ -430,6 +430,8 @@
   <script>
   (function () {
     function perbaikiTabelOperator() {
+      var boxUlasan = document.getElementById("boxDaruratUlasanKajang");
+      if (boxUlasan) boxUlasan.remove();
       var tbls = document.querySelectorAll("table");
       for (var t = 0; t < tbls.length; t++) {
         if (tbls[t].parentElement) {
