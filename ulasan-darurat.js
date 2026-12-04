@@ -76,15 +76,54 @@
         for (var j = 0; j < sp.length; j++) sp[j].style.color = (j < starVal) ? "#f59e0b" : "#cbd5e1";
       };
     }
-    document.getElementById("btnPostUlasan").onclick = function () {
-      var txt = document.getElementById("inKomen").value.trim();
-      if (!txt) return alert("Tulis komentar terlebih dahulu.");
-      var bp = this; bp.disabled = true; bp.textContent = "Mengirim...";
-      fetch(SB + "/ulasan_kajang", {
-        method: "POST", headers: HDR,
-        body: JSON.stringify({ nama: u.nama, email: u.email, bintang: starVal, komentar: txt, waktu: waktuWITA() })
-      }).then(function () { document.getElementById("inKomen").value = ""; bp.disabled = false; bp.textContent = "Posting Komentar"; loadUlasan(); });
-    };
+  function tampilkanDrafKomentarLokal() {
+    var list = document.getElementById("daftarUlasanBox");
+    if (!list) return;
+    var lokal = JSON.parse(localStorage.getItem("kajang_ulasan_list") || "[]");
+    if (!lokal.length) return;
+    var html = '<div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;">💬 Draf & Riwayat Komentar Pengunjung (' + lokal.length + ')</div>';
+    for (var i = 0; i < lokal.length; i++) {
+      var it = lokal[i];
+      var btg = "★".repeat(it.bintang || 5) + "☆".repeat(5 - (it.bintang || 5));
+      html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+          '<strong style="font-size:13px;color:#0f172a;">' + esc(it.nama) + '</strong>' +
+          '<span style="color:#f59e0b;font-size:13px;">' + btg + '</span>' +
+        '</div>' +
+        '<div style="font-size:13px;color:#334155;line-height:1.4;margin-bottom:4px;">' + esc(it.komentar) + '</div>' +
+        '<div style="font-size:11px;color:#64748b;">🕒 ' + esc(it.waktu || "") + '</div>' +
+      '</div>';
+    }
+    list.innerHTML = html;
+  }
+  setTimeout(tampilkanDrafKomentarLokal, 500);
+
+  document.getElementById("btnPostUlasan").onclick = function () {
+    var txt = document.getElementById("inKomen").value.trim();
+    if (!txt) return alert("Tulis komentar terlebih dahulu.");
+    var bp = this;
+    bp.disabled = true;
+    bp.textContent = "Mengirim...";
+
+    var dataBaru = { nama: u.nama, email: u.email, bintang: starVal, komentar: txt, waktu: waktuWITA() };
+    var lokal = JSON.parse(localStorage.getItem("kajang_ulasan_list") || "[]");
+    lokal.unshift(dataBaru);
+    localStorage.setItem("kajang_ulasan_list", JSON.stringify(lokal));
+
+    fetch(SB + "/ulasan_kajang", {
+      method: "POST",
+      headers: HDR,
+      body: JSON.stringify(dataBaru)
+    })
+    .then(function () { if (typeof loadUlasan === "function") loadUlasan(); })
+    .catch(function () {})
+    .finally(function () {
+      document.getElementById("inKomen").value = "";
+      bp.disabled = false;
+      bp.textContent = "Posting Komentar";
+      tampilkanDrafKomentarLokal();
+    });
+  };
   }
 
   function loadUlasan() {
