@@ -1,7 +1,7 @@
 (function () {
-  var SB = "https://supabase.co";
-  var KEY = "TEMPEL_KUNCI_EYJ_DARI_ANTREAN_SYNC_DISINI";
-  var HDR = { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "return=representation" };
+var SB = "https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1";
+var KEY = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
+var HDR = { "apikey": KEY, "Content-Type": "application/json", "Prefer": "return=representation" };
 
   function waktuWITA() {
     var d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Makassar" }));
