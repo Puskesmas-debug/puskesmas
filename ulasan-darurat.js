@@ -151,4 +151,80 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+  // --- PANEL KOMENTAR KHUSUS OPERATOR + TOMBOL HAPUS ---
+  function muatKomentarUntukOperator() {
+    if (window.location.href.toLowerCase().indexOf("operator") === -1) return;
+    var wadah = document.getElementById("panelKomentarOperator");
+    if (!wadah) {
+      wadah = document.createElement("div");
+      wadah.id = "panelKomentarOperator";
+      wadah.style.cssText = "max-width:1100px;margin:24px auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;font-family:sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.04);";
+      document.body.appendChild(wadah);
+    }
+
+    fetch(SB + "/ulasan_kajang?select=*&order=id.desc&limit=50", { headers: HDR })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var lokal = JSON.parse(localStorage.getItem("kajang_ulasan_list") || "[]");
+        var daftar = Array.isArray(rows) && rows.length ? rows : lokal;
+        var blokir = JSON.parse(localStorage.getItem("ulasanDihapusKajang") || "[]");
+        daftar = daftar.filter(function (x) {
+          var k = String(x.id || "") + "|" + (x.nama || "") + "|" + (x.komentar || "");
+          return blokir.indexOf(k) === -1 && x.komentar !== "[DIHAPUS]";
+        });
+
+        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:2px solid #065f46;padding-bottom:8px;">' +
+          '<h3 style="margin:0;color:#065f46;font-size:17px;">💬 Penilaian & Komentar Pengunjung (' + daftar.length + ')</h3>' +
+          '<span style="font-size:12px;color:#64748b;">Khusus Moderasi Operator</span>' +
+        '</div>';
+
+        if (!daftar.length) {
+          html += '<div style="text-align:center;color:#94a3b8;padding:16px;font-size:13px;">Belum ada komentar pengunjung yang masuk.</div>';
+          wadah.innerHTML = html;
+          return;
+        }
+
+        for (var i = 0; i < daftar.length; i++) {
+          var it = daftar[i];
+          var btg = "★".repeat(it.bintang || 5) + "☆".repeat(5 - (it.bintang || 5));
+          var dataJson = encodeURIComponent(JSON.stringify(it));
+          html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+            '<div>' +
+              '<div style="margin-bottom:4px;"><strong style="color:#0f172a;font-size:14px;">' + esc(it.nama) + '</strong> <span style="font-size:12px;color:#64748b;">(' + esc(it.email || "-") + ')</span> <span style="color:#f59e0b;margin-left:6px;">' + btg + '</span></div>' +
+              '<div style="color:#1e293b;font-size:13px;line-height:1.5;margin-bottom:4px;">' + esc(it.komentar) + '</div>' +
+              '<div style="font-size:11px;color:#64748b;">🕒 ' + esc(it.waktu || "-") + '</div>' +
+            '</div>' +
+            '<button type="button" onclick="hapusKomentarOperator(\'' + dataJson + '\')" style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap;">🗑️ Hapus</button>' +
+          '</div>';
+        }
+        wadah.innerHTML = html;
+      }).catch(function () {});
+  }
+
+  window.hapusKomentarOperator = function (encodedItem) {
+    var it = JSON.parse(decodeURIComponent(encodedItem));
+    if (!confirm('Hapus komentar dari "' + it.nama + '"?\n\n"' + it.komentar + '"')) return;
+
+    var blokir = JSON.parse(localStorage.getItem("ulasanDihapusKajang") || "[]");
+    var k = String(it.id || "") + "|" + (it.nama || "") + "|" + (it.komentar || "");
+    if (blokir.indexOf(k) === -1) {
+      blokir.push(k);
+      localStorage.setItem("ulasanDihapusKajang", JSON.stringify(blokir));
+    }
+
+    var lokal = JSON.parse(localStorage.getItem("kajang_ulasan_list") || "[]");
+    lokal = lokal.filter(function (x) { return !(x.nama === it.nama && x.komentar === it.komentar); });
+    localStorage.setItem("kajang_ulasan_list", JSON.stringify(lokal));
+
+    if (it.id) {
+      fetch(SB + "/ulasan_kajang?id=eq." + encodeURIComponent(it.id), { method: "DELETE", headers: HDR }).catch(function () {});
+      fetch(SB + "/ulasan_kajang?id=eq." + encodeURIComponent(it.id), {
+        method: "PATCH", headers: HDR, body: JSON.stringify({ komentar: "[DIHAPUS]" })
+      }).catch(function () {});
+    }
+    muatKomentarUntukOperator();
+  };
+
+  setTimeout(muatKomentarUntukOperator, 900);
+  setInterval(muatKomentarUntukOperator, 5000);
 })();
