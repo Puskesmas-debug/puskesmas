@@ -100,21 +100,35 @@
 
       fetch(SB + "/antrean_kajang", {
         method: "POST", headers: HDR,
-        body: JSON.stringify({ nomor: "ULASAN-" + starVal, nama: u.nama, poli: "ULASAN_PUBLIK", tanggal: wkt, jam: JSON.stringify({ email: u.email, bintang: starVal, komentar: txt }), status: "PUBLIK" })
+        body: JSON.stringify({
+          nomor: "ULASAN-" + starVal,
+          nama: u.nama,
+          alamat: txt,
+          poli: "ULASAN_PUBLIK",
+          bayar: u.email,
+          waktu: wkt
+        })
       }).then(finish).catch(finish);
     };
   }
+
   function loadUlasan() {
     var list = document.getElementById("daftarUlasanBox");
     if (!list) return;
-    fetch(SB + "/antrean_kajang?poli=eq.ULASAN_PUBLIK&status=eq.PUBLIK&order=id.desc&limit=50", { headers: HDR })
+    fetch(SB + "/antrean_kajang?poli=eq.ULASAN_PUBLIK&order=id.desc&limit=50", { headers: HDR })
       .then(function (r) { return r.json(); }).catch(function () { return []; })
       .then(function (rows) {
         var daftar = [];
         if (Array.isArray(rows) && rows.length) {
           for (var r = 0; r < rows.length; r++) {
-            var m = {}; try { m = JSON.parse(rows[r].jam || "{}"); } catch (e) {}
-            daftar.push({ id: rows[r].id, nama: rows[r].nama || "Pengunjung", bintang: parseInt(m.bintang, 10) || 5, komentar: m.komentar || rows[r].jam || "", waktu: rows[r].tanggal || "" });
+            var btgNum = parseInt(String(rows[r].nomor || "5").replace(/\D/g, ""), 10) || 5;
+            daftar.push({
+              id: rows[r].id,
+              nama: rows[r].nama || "Pengunjung",
+              bintang: btgNum,
+              komentar: rows[r].alamat || "",
+              waktu: rows[r].waktu || ""
+            });
           }
         } else { daftar = JSON.parse(localStorage.getItem("kajang_ulasan_list") || "[]"); }
 
