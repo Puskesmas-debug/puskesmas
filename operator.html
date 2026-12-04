@@ -288,25 +288,11 @@
       muatDataMonitoring();
     }
 
-    function hapusDariServerKajang(item) {
-      var sUrl = "https://supabase.co" + "/rest/v1/log_absensi";
-      var sKey = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
-      var hdr = { "apikey": sKey, "Content-Type": "application/json" };
-      if (!item) return;
-
-      var idDb = item.db_id || item.id;
-      if (idDb) {
-        fetch(sUrl + "?id=eq." + encodeURIComponent(idDb), { method: "DELETE", headers: hdr }).catch(function () {});
-      }
-      if (item.nama && item.tanggal && item.jam) {
-        fetch(
-          sUrl + "?nama=eq." + encodeURIComponent(item.nama) +
-          "&tanggal=eq." + encodeURIComponent(item.tanggal) +
-          "&jam=eq." + encodeURIComponent(item.jam),
-          { method: "DELETE", headers: hdr }
-        ).catch(function () {});
-      }
-    }
+ function hapusDariServerKajang(item) {
+   if (typeof window.hapusKeSupabaseKajang === "function") {
+     window.hapusKeSupabaseKajang(item);
+   }
+ }
 
     function hapusHistoryAbsen(idx) {
       var logs = JSON.parse(localStorage.getItem('logAbsensiKajang') || '[]');
@@ -326,18 +312,9 @@
       var item = logs[idx];
       if (!item) return;
       if (confirm('PERINGATAN: Hapus PERMANEN akun pegawai milik ' + item.nama + ' (NIP: ' + (item.nip || '-') + ')?\n\nPegawai harus mendaftar ulang menggunakan emailnya setelah akun ini dihapus.')) {
-        var sUrl = "https://supabase.co" + "/rest/v1/log_absensi";
-        var sKey = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
-        var hdr = { "apikey": sKey, "Content-Type": "application/json" };
 
         for (var i = 0; i < logs.length; i++) {
           if (logs[i].nip === item.nip || logs[i].nama === item.nama) hapusDariServerKajang(logs[i]);
-        }
-        if (item.nip && item.nip !== '-') {
-          fetch(sUrl + "?nip=eq." + encodeURIComponent(item.nip), { method: "DELETE", headers: hdr }).catch(function () {});
-        }
-        if (item.nama) {
-          fetch(sUrl + "?nama=eq." + encodeURIComponent(item.nama), { method: "DELETE", headers: hdr }).catch(function () {});
         }
 
         var kunciAkun = ['akunPegawaiKajang', 'daftarPegawaiKajang', 'usersPegawaiKajang', 'pegawaiKajang'];
