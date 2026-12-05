@@ -86,8 +86,10 @@
           </select>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-blue" onclick="muatData()">🔄 Refresh Live</button>
-          <button type="button" class="btn btn-red" onclick="hapusSemua()">🗑️ Bersihkan Semua Log</button>
+          <button type="button" class="btn btn-blue" onclick="muatData()">🔄 Refresh Data</button>
+          <button type="button" class="btn btn-green" onclick="exportCsvApk()">📥 Download Excel (.CSV)</button>
+          <button type="button" class="btn" style="background:#475569;" onclick="window.print()">🖨️ Cetak Laporan (PDF)</button>
+          <button type="button" class="btn btn-red" onclick="hapusSemua()">🗑️ Reset Semua Log</button>
         </div>
       </div>
 
