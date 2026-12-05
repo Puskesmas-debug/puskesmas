@@ -612,18 +612,22 @@
     };
 
     window.exportCsvApk = function () {
-      if (!_cacheRowsApk.length) return alert("Belum ada data untuk diunduh.");
-      var csv = "Tanggal & Jam,Nama Pegawai,Unit Pustu/Poskesdes,NIP/NIK,Titik Koordinat GPS,Status\n";
+      if (!_cacheRowsApk || !_cacheRowsApk.length) return alert("Belum ada data GPS/Foto untuk diunduh.");
+      var csv = "\uFEFFTanggal & Jam;Nama Pegawai;Unit Pustu/Poskesdes;NIP/NIK;Titik Koordinat GPS;Status\r\n";
       _cacheRowsApk.forEach(function (r) {
         var meta = { koor: r.alamat || "" };
         try { if (r.alamat && r.alamat.charAt(0) === "{") meta = JSON.parse(r.alamat); } catch (e) {}
         var st = String(r.nomor || "").indexOf("DIMATIKAN") !== -1 ? "GPS DIMATIKAN" : "TERKUNCI AKTIF";
-        csv += '"' + (r.waktu || "") + '","' + (r.nama || "") + '","' + (r.nomor || "") + '","' + (r.bayar || "-") + '","' + (meta.koor || "-") + '","' + st + '"\n';
+        csv += '"' + (r.waktu || "") + '";"' + (r.nama || "") + '";"' + (r.nomor || "") + '";"' + (r.bayar || "-") + '";"' + (meta.koor || "-") + '";"' + st + '"\r\n';
       });
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
       var link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      link.download = "Laporan-GPS-Pustu-Poskesdes.csv";
+      link.href = url;
+      link.setAttribute("download", "Laporan-GPS-Pustu-Poskesdes.csv");
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     };
 
     window.hapusSatuLogApk = function (id) {
