@@ -76,6 +76,61 @@
         <p id="statTotalAntrean" style="font-size:28px;font-weight:900;color:#d97706;">0</p>
       </div>
     </div>
+    
+    <!-- PANEL MANDIRI MONITORING GPS & FOTO LAPANGAN (PUSTU / POSKESDES) -->
+    <div id="panelGpsApk" class="card" style="border-left:5px solid #059669;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+        <div>
+          <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;">📡 LIVE APLIKASI ANDROID PUSTU / POSKESDES</span>
+          <h3 style="font-size:18px;margin:6px 0 2px;">Monitoring GPS &amp; Foto Lapangan (Pustu / Poskesdes)</h3>
+          <p style="font-size:13px;color:#64748b;margin:0;">Presensi selfie kamera, titik koordinat live, alarm GPS dimatikan, dan kendali lepas kunci pulang.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="muatPanelApk()" class="btn" style="background:#0284c7;">🔄 Refresh GPS</button>
+          <button type="button" onclick="exportCsvApk()" class="btn" style="background:#047857;">📥 Excel GPS (.CSV)</button>
+          <button type="button" onclick="hapusSemuaLogApk()" class="btn" style="background:#dc2626;">🗑️ Reset Log GPS</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <input id="cariNamaApk" type="text" placeholder="🔍 Cari nama pegawai atau NIP/NIK..." oninput="renderTabelApk()" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <select id="filterUnitApk" onchange="renderTabelApk()" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;">
+          <option value="">Semua Unit Pustu / Poskesdes</option>
+          <option value="Poskesdes Laikang">Poskesdes Laikang</option>
+          <option value="Poskesdes pantama">Poskesdes Pantama</option>
+          <option value="Poskesdes Mattoanging">Poskesdes Mattoanging</option>
+          <option value="Poskesdes Possi Tanah">Poskesdes Possi Tanah</option>
+          <option value="Poskesdes Tanah Jaya">Poskesdes Tanah Jaya</option>
+          <option value="Poskesdes lembang">Poskesdes Lembang</option>
+          <option value="Poskesdes Lolisang">Poskesdes Lolisang</option>
+          <option value="Pustu Sangkala">Pustu Sangkala</option>
+          <option value="Pustu Bonto Baji">Pustu Bonto Baji</option>
+          <option value="Pustu Bonto Biraeng">Pustu Bonto Biraeng</option>
+          <option value="Pustu Lembang">Pustu Lembang</option>
+          <option value="Pustu Lolisang">Pustu Lolisang</option>
+          <option value="Pustu Malleleni">Pustu Malleleni</option>
+          <option value="Pustu Sapanang">Pustu Sapanang</option>
+          <option value="Puskesmas Induk Kajang">Puskesmas Induk Kajang</option>
+        </select>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Foto Selfie</th>
+              <th>Tanggal &amp; Jam (WITA)</th>
+              <th>Nama Pegawai &amp; Unit</th>
+              <th>Status &amp; Titik Koordinat</th>
+              <th>Kendali Operator</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyGpsApk">
+            <tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Memuat data dari aplikasi Android pegawai...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -89,8 +144,7 @@
           <button type="button" onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
           <button type="button" onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
           <button type="button" onclick="hapusSemuaLog()" class="btn" style="background:#dc2626;">Reset Semua Log</button>
-          <a href="monitoring-gps.html" class="btn" style="background:#065f46;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">📡 Monitoring GPS &amp; Foto APK</a>
-
+          <button type="button" onclick="document.getElementById('panelGpsApk').scrollIntoView({behavior:'smooth'})" class="btn" style="background:#065f46;">📡 Monitoring GPS &amp; Foto APK</button>
         </div>
       </div>
 
@@ -507,6 +561,85 @@
         body: JSON.stringify({ nomor: "UNLOCK", nama: namaMurni, alamat: "OPERATOR", poli: "UNLOCK_GPS_APK", bayar: "-", waktu: new Date().toISOString() })
       }).then(function () { alert("Perintah lepas kunci GPS terkirim ke HP " + namaMurni + "."); });
     };
+    var _cacheRowsApk = [];
+    window.muatPanelApk = function () {
+      var url = "https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang?poli=eq.GPS_PUSTU_APK&order=id.desc&limit=100";
+      var key = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
+      fetch(url, { headers: { "apikey": key } })
+        .then(function (r) { return r.json(); })
+        .then(function (rows) {
+          _cacheRowsApk = Array.isArray(rows) ? rows : [];
+          renderTabelApk();
+        }).catch(function () {});
+    };
+
+    window.renderTabelApk = function () {
+      var tb = document.getElementById("tbodyGpsApk");
+      if (!tb) return;
+      var q = (document.getElementById("cariNamaApk").value || "").toLowerCase().trim();
+      var u = (document.getElementById("filterUnitApk").value || "").toLowerCase().trim();
+      var filtered = _cacheRowsApk.filter(function (r) {
+        var cNama = !q || String(r.nama || "").toLowerCase().indexOf(q) !== -1 || String(r.bayar || "").toLowerCase().indexOf(q) !== -1;
+        var cUnit = !u || String(r.nomor || "").toLowerCase().indexOf(u) !== -1;
+        return cNama && cUnit;
+      });
+      if (!filtered.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Belum ada laporan GPS/Foto dari aplikasi Android.</td></tr>';
+        return;
+      }
+      tb.innerHTML = filtered.map(function (r) {
+        var meta = { koor: r.alamat || "", foto: "" };
+        try { if (r.alamat && r.alamat.charAt(0) === "{") meta = JSON.parse(r.alamat); } catch (e) {}
+        var isAl = String(r.nomor || "").indexOf("DIMATIKAN") !== -1 || meta.koor === "GPS MATI";
+        var fotoHtml = meta.foto
+          ? '<img src="' + meta.foto + '" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;" onclick="window.open(this.src)">'
+          : '<span style="font-size:11px;color:#94a3b8;">Ping GPS</span>';
+        var koorClean = String(meta.koor || "").replace(" (Indoor)", "").trim();
+        var mapBtn = (koorClean && koorClean !== "GPS MATI" && koorClean.indexOf(",") !== -1)
+        ? '<br><a href="https://google.com' + encodeURIComponent(koorClean) + '" target="_blank" style="color:#0284c7;font-weight:700;text-decoration:none;font-size:12px;">📍 Buka Peta Maps</a>'
+          : '';
+        var namaAman = String(r.nama || "").replace(/'/g, "");
+        return '<tr style="' + (isAl ? 'background:#fef2f2;' : '') + '">' +
+          '<td>' + fotoHtml + '</td>' +
+          '<td style="white-space:nowrap;"><b>' + (r.waktu || "-") + '</b></td>' +
+          '<td><b>' + (r.nama || "-") + '</b><br><span style="color:#059669;font-weight:700;font-size:12px;">' + (r.nomor || "-") + '</span><br><span style="color:#64748b;font-size:11px;">NIP/NIK: ' + (r.bayar || "-") + '</span></td>' +
+          '<td>' + (isAl ? '<span style="color:#dc2626;font-weight:800;">🚨 GPS HP DIMATIKAN</span>' : '<span style="color:#166534;font-weight:700;">🔒 Terkunci Aktif</span>') + '<br><code style="font-size:11px;">' + (meta.koor || "-") + '</code>' + mapBtn + '</td>' +
+          '<td>' +
+            '<button type="button" class="btn" style="background:#059669;padding:6px 10px;font-size:12px;margin-bottom:4px;" onclick="lepasKunciGpsPegawai(\'' + namaAman + '\')">🔓 Lepas Kunci GPS</button><br>' +
+            '<button type="button" class="btn" style="background:#dc2626;padding:5px 10px;font-size:11px;" onclick="hapusSatuLogApk(' + r.id + ')">🗑️ Hapus</button>' +
+          '</td></tr>';
+      }).join("");
+    };
+
+    window.exportCsvApk = function () {
+      if (!_cacheRowsApk.length) return alert("Belum ada data untuk diunduh.");
+      var csv = "Tanggal & Jam,Nama Pegawai,Unit Pustu/Poskesdes,NIP/NIK,Titik Koordinat GPS,Status\n";
+      _cacheRowsApk.forEach(function (r) {
+        var meta = { koor: r.alamat || "" };
+        try { if (r.alamat && r.alamat.charAt(0) === "{") meta = JSON.parse(r.alamat); } catch (e) {}
+        var st = String(r.nomor || "").indexOf("DIMATIKAN") !== -1 ? "GPS DIMATIKAN" : "TERKUNCI AKTIF";
+        csv += '"' + (r.waktu || "") + '","' + (r.nama || "") + '","' + (r.nomor || "") + '","' + (r.bayar || "-") + '","' + (meta.koor || "-") + '","' + st + '"\n';
+      });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      link.download = "Laporan-GPS-Pustu-Poskesdes.csv";
+      link.click();
+    };
+
+    window.hapusSatuLogApk = function (id) {
+      if (!confirm("Hapus catatan log ini?")) return;
+      var url = "https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang?id=eq." + id;
+      fetch(url, { method: "DELETE", headers: { "apikey": "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF" } }).then(function () { muatPanelApk(); });
+    };
+
+    window.hapusSemuaLogApk = function () {
+      if (!confirm("Bersihkan seluruh log GPS & Foto dari aplikasi Android?")) return;
+      var url = "https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang?poli=eq.GPS_PUSTU_APK";
+      fetch(url, { method: "DELETE", headers: { "apikey": "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF" } }).then(function () { muatPanelApk(); });
+    };
+
+    muatPanelApk();
+    setInterval(muatPanelApk, 6000);
   </script>
 </body>
 </html>
