@@ -249,6 +249,7 @@
               sah: true
             };
           });
+          if (typeof muatDataMonitoring === "function") muatDataMonitoring();
         }).catch(function () {});
       }, 5000);
     }
