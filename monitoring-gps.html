@@ -159,7 +159,7 @@
           : '<span style="font-size:11px;color:#94a3b8;">Ping GPS</span>';
         var koorClean = String(meta.koor || "").replace(" (Indoor)", "").trim();
         var mapBtn = (koorClean && koorClean !== "GPS MATI" && koorClean.indexOf(",") !== -1)
-          ? '<br><a href="https://google.com' + encodeURIComponent(koorClean) + '" target="_blank" style="color:#0284c7;font-weight:700;text-decoration:none;font-size:12px;">📍 Lihat Lokasi di Maps</a>'
+          ? '<br><a href="https://google.com/maps?q=' + encodeURIComponent(koorClean) + '" target="_blank" style="color:#0284c7;font-weight:700;text-decoration:none;font-size:12px;">📍 Lihat Lokasi di Maps</a>'
           : '';
         var namaAman = String(r.nama || "").replace(/'/g, "");
 
