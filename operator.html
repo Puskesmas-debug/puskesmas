@@ -644,6 +644,35 @@
 
     muatPanelApk();
     setInterval(muatPanelApk, 6000);
+    window.downloadCSV = window.exportCSV = window.eksporExcel = window.unduhExcel = function () {
+      var rows = document.querySelectorAll("#tbodyAbsensi tr, #logTableBody tr, table tbody tr");
+      var csv = "\uFEFFTanggal;Jam;Nama Pegawai;NIP/NIK;Perangkat / Unit;Status & Lokasi\r\n";
+      var adaData = false;
+
+      rows.forEach(function (tr) {
+        if (tr.closest("#panelGpsApk")) return;
+        var cols = tr.querySelectorAll("td");
+        if (cols.length >= 4 && tr.innerText.indexOf("Belum ada") === -1) {
+          adaData = true;
+          var line = [];
+          for (var c = 0; c < cols.length - 1; c++) {
+            var txt = cols[c].innerText.replace(/\s+/g, " ").trim().replace(/"/g, '""');
+            line.push('"' + txt + '"');
+          }
+          csv += line.join(";") + "\r\n";
+        }
+      });
+
+      if (!adaData) return alert("Belum ada data absensi di tabel untuk diunduh.");
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.setAttribute("download", "Rekap-Absensi-Puskesmas-Kajang.csv");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
   </script>
 </body>
 </html>
