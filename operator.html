@@ -77,61 +77,6 @@
       </div>
     </div>
     
-    <!-- PANEL MANDIRI MONITORING GPS & FOTO LAPANGAN (PUSTU / POSKESDES) -->
-    <div id="panelGpsApk" class="card" style="display:none;border-left:5px solid #059669;margin-bottom:20px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-        <div>
-          <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;">📡 LIVE APLIKASI ANDROID PUSTU / POSKESDES</span>
-          <h3 style="font-size:18px;margin:6px 0 2px;">Monitoring GPS &amp; Foto Lapangan (Pustu / Poskesdes)</h3>
-          <p style="font-size:13px;color:#64748b;margin:0;">Presensi selfie kamera, titik koordinat live, alarm GPS dimatikan, dan kendali lepas kunci pulang.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" onclick="muatPanelApk()" class="btn" style="background:#0284c7;">🔄 Refresh GPS</button>
-          <button type="button" onclick="exportCsvApk()" class="btn" style="background:#047857;">📥 Excel GPS (.CSV)</button>
-          <button type="button" onclick="hapusSemuaLogApk()" class="btn" style="background:#dc2626;">🗑️ Reset Log GPS</button>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <input id="cariNamaApk" type="text" placeholder="🔍 Cari nama pegawai atau NIP/NIK..." oninput="renderTabelApk()" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
-        <select id="filterUnitApk" onchange="renderTabelApk()" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;">
-          <option value="">Semua Unit Pustu / Poskesdes</option>
-          <option value="Poskesdes Laikang">Poskesdes Laikang</option>
-          <option value="Poskesdes pantama">Poskesdes Pantama</option>
-          <option value="Poskesdes Mattoanging">Poskesdes Mattoanging</option>
-          <option value="Poskesdes Possi Tanah">Poskesdes Possi Tanah</option>
-          <option value="Poskesdes Tanah Jaya">Poskesdes Tanah Jaya</option>
-          <option value="Poskesdes lembang">Poskesdes Lembang</option>
-          <option value="Poskesdes Lolisang">Poskesdes Lolisang</option>
-          <option value="Pustu Sangkala">Pustu Sangkala</option>
-          <option value="Pustu Bonto Baji">Pustu Bonto Baji</option>
-          <option value="Pustu Bonto Biraeng">Pustu Bonto Biraeng</option>
-          <option value="Pustu Lembang">Pustu Lembang</option>
-          <option value="Pustu Lolisang">Pustu Lolisang</option>
-          <option value="Pustu Malleleni">Pustu Malleleni</option>
-          <option value="Pustu Sapanang">Pustu Sapanang</option>
-          <option value="Puskesmas Induk Kajang">Puskesmas Induk Kajang</option>
-        </select>
-      </div>
-
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Foto Selfie</th>
-              <th>Tanggal &amp; Jam (WITA)</th>
-              <th>Nama Pegawai &amp; Unit</th>
-              <th>Status &amp; Titik Koordinat</th>
-              <th>Kendali Operator</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyGpsApk">
-            <tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Memuat data dari aplikasi Android pegawai...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
@@ -144,7 +89,8 @@
           <button type="button" onclick="downloadCSV()" class="btn" style="background:#047857;">Download Excel (.CSV)</button>
           <button type="button" onclick="window.print()" class="btn" style="background:#475569;">Cetak Laporan (PDF)</button>
           <button type="button" onclick="hapusSemuaLog()" class="btn" style="background:#dc2626;">Reset Semua Log</button>
-          <button type="button" onclick="document.getElementById('panelGpsApk').scrollIntoView({behavior:'smooth'})" class="btn" style="background:#065f46;">📡 Monitoring GPS &amp; Foto APK</button>
+          <a href="monitoring-gps.html" class="btn" style="background:#065f46;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">📡 Monitoring GPS &amp; Foto APK</a>
+
         </div>
       </div>
 
@@ -615,35 +561,6 @@
 
     muatPanelApk();
     setInterval(muatPanelApk, 6000);
-    window.downloadCSV = window.exportCSV = window.eksporExcel = window.unduhExcel = function () {
-      var rows = document.querySelectorAll("#tbodyAbsensi tr, #logTableBody tr, table tbody tr");
-      var csv = "\uFEFFTanggal;Jam;Nama Pegawai;NIP/NIK;Perangkat / Unit;Status & Lokasi\r\n";
-      var adaData = false;
-
-      rows.forEach(function (tr) {
-        if (tr.closest("#panelGpsApk")) return;
-        var cols = tr.querySelectorAll("td");
-        if (cols.length >= 4 && tr.innerText.indexOf("Belum ada") === -1) {
-          adaData = true;
-          var line = [];
-          for (var c = 0; c < cols.length - 1; c++) {
-            var txt = cols[c].innerText.replace(/\s+/g, " ").trim().replace(/"/g, '""');
-            line.push('"' + txt + '"');
-          }
-          csv += line.join(";") + "\r\n";
-        }
-      });
-
-      if (!adaData) return alert("Belum ada data absensi di tabel untuk diunduh.");
-      var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.setAttribute("download", "Rekap-Absensi-Puskesmas-Kajang.csv");
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    };
   </script>
 </body>
 </html>
