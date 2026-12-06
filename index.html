@@ -387,13 +387,19 @@
     }
     bukaTab(window.location.hash.includes('absensi') ? 'absensi-pegawai' : 'beranda');
 
-    let daftarAntrean = JSON.parse(localStorage.getItem('antreanPuskesmas')) || [];
+    let daftarAntrean = (JSON.parse(localStorage.getItem('antreanPuskesmas')) || []).filter(function(x) {
+      return x && x.poli !== 'GPS_PUSTU_APK' && x.poli !== 'UNLOCK_GPS_APK' && x.poli !== 'ULASAN_PUBLIK';
+    });
+    localStorage.setItem('antreanPuskesmas', JSON.stringify(daftarAntrean));
     function updateStatistik() {
       document.getElementById('totalPendaftar').innerText = daftarAntrean.length;
       if (daftarAntrean.length > 0) {
         const last = daftarAntrean[daftarAntrean.length - 1];
         document.getElementById('nomorDipanggil').innerText = last.nomor;
         document.getElementById('poliDipanggil').innerText = last.poli;
+      } else {
+        document.getElementById('nomorDipanggil').innerText = 'A-000';
+        document.getElementById('poliDipanggil').innerText = 'Belum Ada';
       }
     }
     updateStatistik();
