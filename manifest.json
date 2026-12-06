@@ -1,0 +1,15 @@
+{
+  "name": "BLUD UPT Puskesmas Kajang",
+  "short_name": "Puskesmas Kajang",
+  "start_url": "absensi-pustu.html",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "barcode-antrean.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
