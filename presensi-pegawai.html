@@ -366,8 +366,8 @@
             badge.className = "badge err";
             badge.innerText = "⚠️ Gagal Mengunci GPS";
             alert("Aktifkan ikon Lokasi (GPS) di panel atas HP Anda lalu ulangi kirim.");
-          }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
-        }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+        }, { enableHighAccuracy: false, timeout: 25000, maximumAge: 300000 });
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
       } else {
         mulaiPantauBerkala();
       }
