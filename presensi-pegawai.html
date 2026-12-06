@@ -360,12 +360,12 @@
             var k2 = pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6);
             kirimServer(k2, true);
             mulaiPantauBerkala();
-          }, function () {
-            localStorage.removeItem("pk_pwa_kunci");
-            updateUIKunci();
-            badge.className = "badge err";
-            badge.innerText = "⚠️ Gagal Mengunci GPS";
-            alert("Aktifkan ikon Lokasi (GPS) di panel atas HP Anda lalu ulangi kirim.");
+        }, function (err) {
+          localStorage.removeItem("pk_pwa_kunci");
+          updateUIKunci();
+          badge.className = "badge err";
+          badge.innerText = "⚠️ Izin Lokasi Chrome Diblokir";
+          alert("Browser HP memblokir lokasi (" + (err && err.message ? err.message : "Permission denied") + ").\n\nCara Buka:\n1. Ketuk ikon gembok/pengaturan di sebelah kiri alamat web di atas.\n2. Pilih Izin -> Lokasi -> Izinkan.\n3. Muat ulang halaman ini.");
         }, { enableHighAccuracy: false, timeout: 25000, maximumAge: 300000 });
       }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
       } else {
