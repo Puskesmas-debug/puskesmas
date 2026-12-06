@@ -92,21 +92,24 @@
           <button type="button" class="btn btn-red" onclick="hapusSemua()">🗑️ Reset Semua Log</button>
         </div>
       </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
 
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Foto Selfie</th>
-              <th>Tanggal &amp; Jam (WITA)</th>
-              <th>Nama Pegawai &amp; Unit</th>
-              <th>Status &amp; Titik Koordinat</th>
-              <th>Kendali Operator</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyData">
-            <tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Memuat data dari server...</td></tr>
-          </tbody>
+        <thead>
+          <tr>
+            <th>Foto Selfie</th>
+            <th>Tanggal &amp; Jam (WITA)</th>
+            <th>Nama Pegawai &amp; Unit</th>
+            <th>Perangkat HP</th>
+            <th>Status GPS &amp; Koordinat</th>
+            <th>Kendali Operator</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyData">
+          <tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Memuat data dari server...</td></tr>
+        </tbody>
+
         </table>
       </div>
     </div>
@@ -146,33 +149,41 @@
 
       var tb = document.getElementById("tbodyData");
       if (!filtered.length) {
-        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Belum ada laporan GPS/Foto dari aplikasi Android.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Belum ada laporan GPS/Foto dari aplikasi.</td></tr>';
         return;
       }
 
       tb.innerHTML = filtered.map(function (r) {
-        var meta = { koor: r.alamat || "", foto: "" };
+        var meta = { koor: r.alamat || "", foto: "", hp: "Aplikasi HP" };
         try { if (r.alamat && r.alamat.charAt(0) === "{") meta = JSON.parse(r.alamat); } catch (e) {}
         var isAl = String(r.nomor || "").indexOf("DIMATIKAN") !== -1 || meta.koor === "GPS MATI";
+        var isSelesai = String(r.nomor || "").indexOf("SELESAI TUGAS") !== -1;
         var fotoHtml = meta.foto
           ? '<img src="' + meta.foto + '" class="foto-thumb" onclick="bukaFoto(this.src)">'
           : '<span style="font-size:11px;color:#94a3b8;">Ping GPS</span>';
         var koorClean = String(meta.koor || "").replace(" (Indoor)", "").trim();
         var mapBtn = (koorClean && koorClean !== "GPS MATI" && koorClean.indexOf(",") !== -1)
-          ? '<br><a href="https://google.com/maps?q=' + encodeURIComponent(koorClean) + '" target="_blank" style="color:#0284c7;font-weight:700;text-decoration:none;font-size:12px;">📍 Lihat Lokasi di Maps</a>'
+          ? '<br><a href="https://google.com/maps?q=' + encodeURIComponent(koorClean) + '" target="_blank" style="color:#0284c7;font-weight:700;font-size:12px;text-decoration:none;">📍 Lihat Lokasi di Maps</a>'
           : '';
+        var badgeGps = isAl
+          ? '<span style="display:inline-block;background:#fee2e2;color:#b91c1c;padding:3px 9px;border-radius:99px;font-weight:800;font-size:11px;margin-bottom:4px;">🔴 GPS HP DIMATIKAN</span>'
+          : (isSelesai
+            ? '<span style="display:inline-block;background:#e2e8f0;color:#334155;padding:3px 9px;border-radius:99px;font-weight:800;font-size:11px;margin-bottom:4px;">⚪ TUGAS SELESAI</span>'
+            : '<span style="display:inline-block;background:#dcfce7;color:#166534;padding:3px 9px;border-radius:99px;font-weight:800;font-size:11px;margin-bottom:4px;">🟢 GPS AKTIF • TERKUNCI</span>');
         var namaAman = String(r.nama || "").replace(/'/g, "");
 
         return '<tr class="' + (isAl ? 'alarm-row' : '') + '">' +
           '<td>' + fotoHtml + '</td>' +
           '<td style="white-space:nowrap;"><b>' + (r.waktu || "-") + '</b></td>' +
-          '<td><b>' + (r.nama || "-") + '</b><br><span style="color:#059669;font-weight:700;font-size:12px;">' + (r.nomor || "-") + '</span><br><span style="color:#64748b;font-size:11px;">NIP/NIK: ' + (r.bayar || "-") + '</span></td>' +
-          '<td>' + (isAl ? '<span style="color:#dc2626;font-weight:800;">🚨 GPS HP DIMATIKAN</span>' : '<span style="color:#166534;font-weight:700;">🔒 Terkunci Aktif</span>') + '<br><code style="font-size:11px;">' + (meta.koor || "-") + '</code>' + mapBtn + '</td>' +
+          '<td><b>' + (r.nama || "-") + '</b><br><span style="color:#059669;font-weight:700;font-size:12px;">' + (r.nomor || "-") + '</span><br><span style="font-size:11px;color:#64748b;">NIP/NIK: ' + (r.bayar || "-") + '</span></td>' +
+          '<td><span style="background:#f1f5f9;border:1px solid #cbd5e1;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;display:inline-block;">' + (meta.hp || "📱 HP Pegawai") + '</span></td>' +
+          '<td>' + badgeGps + '<br><span style="font-size:12px;color:#334155;">' + (meta.koor || "-") + '</span>' + mapBtn + '</td>' +
           '<td>' +
             '<button type="button" class="btn btn-green" style="padding:6px 10px;font-size:12px;margin-bottom:4px;" onclick="lepasKunci(\'' + namaAman + '\')">🔓 Lepas Kunci GPS</button><br>' +
             '<button type="button" class="btn btn-red" style="padding:5px 10px;font-size:11px;" onclick="hapusSatu(' + r.id + ')">🗑️ Hapus</button>' +
           '</td></tr>';
       }).join("");
+    }
     }
 
     function bukaFoto(src) {
