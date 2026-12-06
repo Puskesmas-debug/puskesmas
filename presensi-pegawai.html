@@ -300,12 +300,18 @@
       var nama = document.getElementById("inNama").value.trim();
       if (!nama) return alert("Isi Nama Lengkap Pegawai terlebih dahulu.");
       if (!fotoBase64) return alert("Ambil foto kamera terlebih dahulu.");
+
       await sinkronWaktuServer();
-      if (!waktuServerValid) return alert("Pastikan koneksi internet HP aktif untuk memverifikasi waktu server.");
-      if (Math.abs(selisihWaktuServer) > 180000) return alert("🚨 JAM HP TIDAK SESUAI SERVER! Aktifkan Tanggal & Waktu Otomatis jaringan.");
-      localStorage.setItem("pk_pwa_nama", nama); localStorage.setItem("pk_pwa_unit", document.getElementById("inUnit").value);
-      localStorage.setItem("pk_pwa_nip", document.getElementById("inNip").value.trim()); localStorage.setItem("pk_pwa_kunci", "true");
-      updateUIKunci(); jalanPelacak(true);
+      if (waktuServerValid && Math.abs(selisihWaktuServer) > 180000) {
+        return alert("🚨 JAM HP TIDAK SESUAI SERVER! Aktifkan Tanggal & Waktu Otomatis jaringan.");
+      }
+
+      localStorage.setItem("pk_pwa_nama", nama);
+      localStorage.setItem("pk_pwa_unit", document.getElementById("inUnit").value);
+      localStorage.setItem("pk_pwa_nip", document.getElementById("inNip").value.trim());
+      localStorage.setItem("pk_pwa_kunci", "true");
+      updateUIKunci();
+      jalanPelacak(true);
     }
 
     function cekUnlockOperator() {
