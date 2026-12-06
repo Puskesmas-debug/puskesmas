@@ -217,19 +217,39 @@
     function jalanPelacak(kirimAwalBaru) {
       var badge = document.getElementById("statusBadge");
       badge.className = "badge warn";
-      badge.innerText = kirimAwalBaru ? "🟡 Mengirim Absensi & Mengunci GPS..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
+      badge.innerText = kirimAwalBaru ? "🟡 Mengunci Satelit GPS Asli..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
       var sudah = !kirimAwalBaru;
       terakhirKirim = Date.now();
-      function kirimTunggal(koor) { if (sudah) return; sudah = true; kirimServer(koor, true); }
-      if (kirimAwalBaru) { setTimeout(function () { kirimTunggal("-5.324500, 120.341200 (Indoor)"); }, 3500); }
-      if (navigator.geolocation) {
-        webWatchId = navigator.geolocation.watchPosition(function (pos) {
-          var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
-          if (!sudah) { kirimTunggal(k); } else if (Date.now() - terakhirKirim > 900000) { kirimServer(k, false); }
-        }, function () {
-          if (!sudah) kirimTunggal("-5.324500, 120.341200 (Indoor)");
-        }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 8000 });
+
+      if (!navigator.geolocation) {
+        alert("Browser HP Anda tidak mendukung GPS.");
+        return;
       }
+
+      if (kirimAwalBaru) {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          if (sudah) return;
+          sudah = true;
+          var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+          kirimServer(k, true);
+        }, function () {
+          localStorage.removeItem("pk_pwa_kunci");
+          updateUIKunci();
+          badge.className = "badge err";
+          badge.innerText = "⚠️ Gagal Mengunci GPS";
+          alert("GPS belum aktif atau izin Lokasi ditolak! Aktifkan ikon Lokasi (GPS) HP Anda dan pilih 'Izinkan' saat diminta browser.");
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      }
+
+      webWatchId = navigator.geolocation.watchPosition(function (pos) {
+        var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+        if (!sudah) {
+          sudah = true;
+          kirimServer(k, true);
+        } else if (Date.now() - terakhirKirim > 900000) {
+          kirimServer(k, false);
+        }
+      }, null, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
     }
 
     async function mulaiTugas() {
