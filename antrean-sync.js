@@ -214,7 +214,7 @@ function pasangFormPublik() {
   }
 
   function muatDataOperator() {
-    fetch(SB_ANTREAN + "?select=*&order=id.desc&limit=100", {
+  fetch(SB_ANTREAN + "?select=*&poli=not.in.(GPS_PUSTU_APK,UNLOCK_GPS_APK,ULASAN_PUBLIK)&order=id.desc&limit=100", {
       headers: HDR
     })
       .then(function (res) { return res.ok ? res.json() : []; })
@@ -274,7 +274,7 @@ function pasangFormPublik() {
 
   function sinkronAngkaBeranda() {
     if (window.location.href.toLowerCase().indexOf("operator") !== -1) return;
-    fetch(SB_URL + "?select=nomor,poli,waktu&order=id.desc", { headers: HDR })
+    fetch(SB_URL + "?select=nomor,poli,waktu&poli=not.in.(GPS_PUSTU_APK,UNLOCK_GPS_APK,ULASAN_PUBLIK)&order=id.desc", { headers: HDR })
       .then(function (r) { return r.json(); })
       .then(function (rows) {
         if (!Array.isArray(rows)) return;
@@ -308,7 +308,7 @@ function pasangFormPublik() {
 
   function syncKartuAtasOperator() {
     if (window.location.href.toLowerCase().indexOf("operator") === -1) return;
-    fetch(SB_ANTREAN + "?select=id", { headers: HDR })
+    fetch(SB_ANTREAN + "?select=id&poli=not.in.(GPS_PUSTU_APK,UNLOCK_GPS_APK,ULASAN_PUBLIK)", { headers: HDR })
       .then(function (r) { return r.json(); })
       .then(function (rows) {
         if (!Array.isArray(rows)) return;
