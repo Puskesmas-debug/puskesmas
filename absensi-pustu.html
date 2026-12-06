@@ -236,17 +236,27 @@
       }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
     }
 
-      fetch(SB_URL, {
-        method: "POST", headers: HDR,
-        body: JSON.stringify({ nomor: unit, nama: nama, alamat: JSON.stringify({ koor: koor, foto: denganFoto ? fotoBase64 : "" }), poli: "GPS_PUSTU_APK", bayar: nip, waktu: w.full })
-      }).then(function (res) {
-        if (res.ok) {
-          badge.className = "badge active"; badge.innerText = "🔒 Terkunci Aktif • Terkirim " + w.jam;
-          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]"); logs.unshift({ wkt: w.full, unit: unit, koor: koor });
-          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs)); renderLog();
-        } else { badge.className = "badge err"; badge.innerText = "⚠️ Server Error: " + res.status; }
-      }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
-    }
+   if (kirimAwalBaru) {
+     navigator.geolocation.getCurrentPosition(function (pos) {
+       if (sudah) return;
+       sudah = true;
+       var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+       kirimServer(k, true);
+     }, function () {
+       navigator.geolocation.getCurrentPosition(function (pos2) {
+         if (sudah) return;
+         sudah = true;
+         var k2 = pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6);
+         kirimServer(k2, true);
+       }, function () {
+         localStorage.removeItem("pk_pwa_kunci");
+         updateUIKunci();
+         badge.className = "badge err";
+         badge.innerText = "⚠️ GPS HP Belum Aktif";
+         alert("Aktifkan ikon Lokasi (GPS) di panel atas HP Anda dan izinkan Lokasi di browser.");
+       }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+     }, { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 });
+   }
 
     function jalanPelacak(kirimAwalBaru) {
       var badge = document.getElementById("statusBadge");
