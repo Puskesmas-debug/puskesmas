@@ -163,7 +163,7 @@ function pasangFormPublik() {
   }, true);
 
   function renderTabelOperator(rows) {
-    rows = (rows || []).filter(function (x) { return x.poli !== "ULASAN_PUBLIK" && x.poli !== "GPS_PUSTU_APK"; });
+    rows = (rows || []).filter(function (x) { return x.poli !== "ULASAN_PUBLIK" && x.poli !== "GPS_PUSTU_APK" && x.poli !== "UNLOCK_GPS_APK"; });
     var tb = document.getElementById("tbDrafAntreanOperator");
     var cnt = document.getElementById("cntDrafAntreanOperator");
     if (!tb) return;
