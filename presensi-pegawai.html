@@ -273,27 +273,45 @@
     function jalanPelacak(kirimAwalBaru) {
       var badge = document.getElementById("statusBadge");
       badge.className = "badge warn";
-      badge.innerText = kirimAwalBaru ? "🟡 Mengunci Lokasi GPS..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
-      var sudah = !kirimAwalBaru;
+      badge.innerText = kirimAwalBaru ? "🟡 Mengirim Foto & Mengunci GPS..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
       terakhirKirim = Date.now();
 
-      if (!navigator.geolocation) { alert("Browser HP Anda tidak mendukung GPS."); return; }
+      if (!navigator.geolocation) {
+        alert("Browser HP Anda tidak mendukung GPS.");
+        return;
+      }
+
+      function mulaiPantauBerkala() {
+        if (webWatchId !== null) navigator.geolocation.clearWatch(webWatchId);
+        webWatchId = navigator.geolocation.watchPosition(function (pos) {
+          if (Date.now() - terakhirKirim > 900000) {
+            var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+            kirimServer(k, false);
+          }
+        }, null, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+      }
 
       if (kirimAwalBaru) {
         navigator.geolocation.getCurrentPosition(function (pos) {
-          if (sudah) return; sudah = true;
-          kirimServer(pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6), true);
+          var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+          kirimServer(k, true);
+          mulaiPantauBerkala();
         }, function () {
-          if (sudah) return; sudah = true;
-          kirimServer("-5.324500, 120.341200 (Lokasi Jaringan)", true);
-        }, { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 });
+          navigator.geolocation.getCurrentPosition(function (pos2) {
+            var k2 = pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6);
+            kirimServer(k2, true);
+            mulaiPantauBerkala();
+          }, function () {
+            localStorage.removeItem("pk_pwa_kunci");
+            updateUIKunci();
+            badge.className = "badge err";
+            badge.innerText = "⚠️ Gagal Mengunci GPS";
+            alert("Aktifkan ikon Lokasi (GPS) di panel atas HP Anda lalu ulangi kirim.");
+          }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+        }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+      } else {
+        mulaiPantauBerkala();
       }
-
-      webWatchId = navigator.geolocation.watchPosition(function (pos) {
-        var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
-        if (!sudah) { sudah = true; kirimServer(k, true); }
-        else if (Date.now() - terakhirKirim > 900000) { kirimServer(k, false); }
-      }, null, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
     }
 
     async function mulaiTugas() {
