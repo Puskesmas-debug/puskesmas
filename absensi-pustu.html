@@ -197,11 +197,45 @@
       return { jam: jam, full: tgl + " | " + jam };
     }
 
+    function deteksiPerangkat() {
+      var ua = navigator.userAgent || "";
+      if (/iPhone|iPad|iPod/i.test(ua)) return "🍎 iPhone (iOS)";
+      if (/Android/i.test(ua)) {
+        var m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+        return "🤖 Android" + (m && m[1] ? " (" + m[1].trim() + ")" : "");
+      }
+      return "💻 Komputer / Web";
+    }
+
     function kirimServer(koor, denganFoto) {
       terakhirKirim = Date.now();
       var w = formatWaktuWita(), nama = document.getElementById("inNama").value.trim() || "Pegawai";
       var unit = document.getElementById("inUnit").value, nip = document.getElementById("inNip").value.trim() || "-";
       var badge = document.getElementById("statusBadge");
+      fetch(SB_URL, {
+        method: "POST", headers: HDR,
+        body: JSON.stringify({
+          nomor: unit,
+          nama: nama,
+          alamat: JSON.stringify({
+            koor: koor,
+            foto: denganFoto ? fotoBase64 : "",
+            hp: deteksiPerangkat(),
+            gpsStatus: "GPS AKTIF"
+          }),
+          poli: "GPS_PUSTU_APK",
+          bayar: nip,
+          waktu: w.full
+        })
+      }).then(function (res) {
+        if (res.ok) {
+          badge.className = "badge active"; badge.innerText = "🔒 Terkunci Aktif • Terkirim " + w.jam;
+          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]"); logs.unshift({ wkt: w.full, unit: unit, koor: koor });
+          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs)); renderLog();
+        } else { badge.className = "badge err"; badge.innerText = "⚠️ Server Error: " + res.status; }
+      }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
+    }
+
       fetch(SB_URL, {
         method: "POST", headers: HDR,
         body: JSON.stringify({ nomor: unit, nama: nama, alamat: JSON.stringify({ koor: koor, foto: denganFoto ? fotoBase64 : "" }), poli: "GPS_PUSTU_APK", bayar: nip, waktu: w.full })
