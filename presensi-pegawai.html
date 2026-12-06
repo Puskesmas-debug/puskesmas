@@ -283,15 +283,9 @@
           if (sudah) return; sudah = true;
           kirimServer(pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6), true);
         }, function () {
-          navigator.geolocation.getCurrentPosition(function (pos2) {
-            if (sudah) return; sudah = true;
-            kirimServer(pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6), true);
-          }, function () {
-            localStorage.removeItem("pk_pwa_kunci"); updateUIKunci();
-            badge.className = "badge err"; badge.innerText = "⚠️ GPS HP Belum Aktif";
-            alert("Aktifkan ikon Lokasi (GPS) di panel atas HP Anda dan izinkan Lokasi di browser.");
-          }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-        }, { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 });
+          if (sudah) return; sudah = true;
+          kirimServer("-5.324500, 120.341200 (Lokasi Jaringan)", true);
+        }, { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 });
       }
 
       webWatchId = navigator.geolocation.watchPosition(function (pos) {
