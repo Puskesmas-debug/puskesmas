@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Puskesmas Kajang">
+  <link rel="manifest" href="manifest.json">
+  <title>BLUD UPT Puskesmas Kajang — Aplikasi Presensi</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; padding-bottom: 28px; }
+    .header { background: #064e3b; color: #fff; padding: 24px 18px 28px; border-radius: 0 0 22px 22px; }
+    .header h1 { margin: 0; font-size: 18px; }
+    .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    .container { padding: 0 16px; margin-top: -14px; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+    .install-banner { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; margin-bottom: 12px; background: #f1f5f9; color: #475569; }
+    .badge.active { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.err { background: #fee2e2; color: #b91c1c; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 12px; background: #fff; }
+    .cam-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 12px; }
+    .cam-box img { max-width: 100%; max-height: 200px; border-radius: 10px; display: none; margin: 0 auto 8px; }
+    .btn { width: 100%; border: none; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .btn-cam { background: #0284c7; color: #fff; }
+    .btn-start { background: #059669; color: #fff; }
+    .btn-web { background: #0f172a; color: #fff; font-size: 13px; margin-top: 8px; }
+    .log-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; font-size: 12px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>BLUD UPT Puskesmas Kajang</h1>
+    <p>Presensi Foto Selfie &amp; Kunci GPS Pustu / Poskesdes</p>
+  </div>
+  <div class="container">
+    <div id="boxInstall" class="install-banner">
+      <div style="font-size:12px;color:#065f46;line-height:1.4;">
+        <b>📲 Pasang ke Layar Utama HP</b><br>Tampil seperti aplikasi Play Store / App Store.
+      </div>
+      <button type="button" onclick="instalSekarang()" style="background:#059669;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:800;font-size:12px;white-space:nowrap;cursor:pointer;">Instal</button>
+    </div>
+
+    <div class="card">
+      <div id="statusBadge" class="badge">Status: Siap Tugas</div>
+      <label>Nama Lengkap Pegawai</label>
+      <input id="inNama" type="text" placeholder="Contoh: Bidan Ani, A.Md.Keb">
+      <label>Unit Tugas / Pustu / Poskesdes</label>
+      <select id="inUnit">
+        <option value="Puskesmas Induk Kajang">Puskesmas Induk Kajang</option>
+        <option value="Poskesdes Laikang">Poskesdes Laikang</option>
+        <option value="Poskesdes pantama">Poskesdes Pantama</option>
+        <option value="Poskesdes Mattoanging">Poskesdes Mattoanging</option>
+        <option value="Poskesdes Possi Tanah">Poskesdes Possi Tanah</option>
+        <option value="Poskesdes Tanah Jaya">Poskesdes Tanah Jaya</option>
+        <option value="Poskesdes lembang">Poskesdes Lembang</option>
+        <option value="Poskesdes Lolisang">Poskesdes Lolisang</option>
+        <option value="Pustu Sangkala">Pustu Sangkala</option>
+        <option value="Pustu Bonto Baji">Pustu Bonto Baji</option>
+        <option value="Pustu Bonto Biraeng">Pustu Bonto Biraeng</option>
+        <option value="Pustu Lembang">Pustu Lembang</option>
+        <option value="Pustu Lolisang">Pustu Lolisang</option>
+        <option value="Pustu Malleleni">Pustu Malleleni</option>
+        <option value="Pustu Sapanang">Pustu Sapanang</option>
+      </select>
+      <label>NIP / NIK</label>
+      <input id="inNip" type="text" placeholder="Masukkan NIP atau NIK">
+      <label>Foto Bukti Kehadiran</label>
+      <div class="cam-box">
+        <video id="videoKamera" autoplay playsinline muted style="width:100%;max-height:210px;border-radius:10px;display:none;margin-bottom:8px;background:#000;"></video>
+        <input id="inKameraFile" type="file" accept="image/*" capture="user" style="display:none;" onchange="prosesFileFoto(this)">
+        <img id="previewFoto" alt="Preview">
+        <div id="teksFoto" style="font-size:12px;color:#64748b;margin-bottom:8px;">Belum ada foto diambil</div>
+        <button type="button" id="btnBukaCam" class="btn btn-cam" onclick="bukaKameraSelfie()">📸 Buka Kamera Selfie</button>
+        <button type="button" id="btnJepret" class="btn btn-start" onclick="jepretFotoSelfie()" style="display:none;margin-top:6px;">🔘 Jepret &amp; Simpan Foto</button>
+      </div>
+      <button id="btnMulai" class="btn btn-start" onclick="mulaiTugas()">Kirim Absensi Foto &amp; Kunci GPS</button>
+      <div id="infoKunci" style="display:none;background:#fef3c7;color:#92400e;padding:12px;border-radius:10px;font-size:12px;font-weight:700;text-align:center;">
+        🔒 GPS Terkunci Rapat — Hanya Dapat Dilepas oleh Operator Puskesmas
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:14px;">Bukti Kirim ke Server Puskesmas</div>
+      <div id="logBox"><div style="font-size:12px;color:#94a3b8;margin-top:6px;">Belum ada data terkirim hari ini.</div></div>
+      <button class="btn btn-web" onclick="window.location.href='index.html'">Buka Portal Web Puskesmas Kajang</button>
+    </div>
+  </div>
+
+  <script>
+    var SB_URL = "https://" + "utmsghibhurnqcjupxnp" + ".supabase.co/rest/v1/antrean_kajang";
+    var SB_KEY = "sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF";
+    var HDR = { "apikey": SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+    var fotoBase64 = "", streamKamera = null, webWatchId = null, deferredPrompt = null;
+    var terakhirKirim = 0, selisihWaktuServer = 0, waktuServerValid = false;
+
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; });
+
+    async function instalSekarang() {
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+      else { alert("Cara Pasang Cepat (3 Detik):\n• Android (Chrome): Ketuk ikon titik tiga (⋮) di pojok kanan atas -> pilih 'Instal aplikasi' atau 'Tambahkan ke layar utama'.\n• iPhone (Safari): Ketuk ikon Bagikan (kotak panah atas) -> pilih 'Tambah ke Layar Utama'."); }
+    }
+
+    function waktuWitaAsli() { return new Date(Date.now() + selisihWaktuServer + (8 * 3600000)); }
+    async function sinkronWaktuServer() {
+      try {
+        var res = await fetch(SB_URL + "?limit=1", { method: "HEAD", headers: { "apikey": SB_KEY } });
+        var dh = res.headers.get("date");
+        if (dh) { selisihWaktuServer = new Date(dh).getTime() - Date.now(); waktuServerValid = true; }
+      } catch (e) {}
+    }
+    function updateUIKunci() {
+      var k = localStorage.getItem("pk_pwa_kunci") === "true";
+      document.getElementById("btnMulai").style.display = k ? "none" : "block";
+      document.getElementById("infoKunci").style.display = k ? "block" : "none";
+    }
+    window.onload = function () {
+      sinkronWaktuServer();
+      document.getElementById("inNama").value = localStorage.getItem("pk_pwa_nama") || "";
+      document.getElementById("inUnit").value = localStorage.getItem("pk_pwa_unit") || "Puskesmas Induk Kajang";
+      document.getElementById("inNip").value = localStorage.getItem("pk_pwa_nip") || "";
+      renderLog(); updateUIKunci();
+      if (localStorage.getItem("pk_pwa_kunci") === "true") jalanPelacak(false);
+      setInterval(cekUnlockOperator, 10000);
+    };
+
+    async function bukaKameraSelfie() {
+      try {
+        var vid = document.getElementById("videoKamera");
+        document.getElementById("previewFoto").style.display = "none";
+        streamKamera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        vid.srcObject = streamKamera; vid.style.display = "block";
+        document.getElementById("btnBukaCam").style.display = "none";
+        document.getElementById("btnJepret").style.display = "block";
+        document.getElementById("teksFoto").innerText = "Arahkan wajah ke kamera lalu tekan Jepret & Simpan Foto";
+      } catch (e) {
+        var inp = document.getElementById("inKameraFile");
+        if (inp) { inp.value = ""; inp.click(); }
+      }
+    }
+
+    function jepretFotoSelfie() {
+      var vid = document.getElementById("videoKamera");
+      if (!vid || !vid.videoWidth) return alert("Tunggu kamera tampil.");
+      var c = document.createElement("canvas");
+      c.width = 240; c.height = Math.round(vid.videoHeight * (240 / vid.videoWidth));
+      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+      if (streamKamera) { streamKamera.getTracks().forEach(function (t) { t.stop(); }); streamKamera = null; }
+      vid.style.display = "none";
+      simpanPreview(c.toDataURL("image/jpeg", 0.55));
+    }
+
+    function prosesFileFoto(inp) {
+      var file = inp.files && inp.files[0];
+      if (!file) return;
+      var r = new FileReader();
+      r.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement("canvas");
+          c.width = 240; c.height = Math.round(img.height * (240 / img.width));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          simpanPreview(c.toDataURL("image/jpeg", 0.55));
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function simpanPreview(dataUrl) {
+      fotoBase64 = dataUrl;
+      var p = document.getElementById("previewFoto");
+      p.src = fotoBase64; p.style.display = "block";
+      document.getElementById("btnJepret").style.display = "none";
+      document.getElementById("btnBukaCam").style.display = "block";
+      document.getElementById("btnBukaCam").innerText = "🔄 Foto Ulang";
+      document.getElementById("teksFoto").innerText = "✅ Foto tersimpan (" + Math.round(fotoBase64.length / 1024) + " KB)";
+    }
+
+    function renderLog() {
+      var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]");
+      if (!logs.length) return;
+      document.getElementById("logBox").innerHTML = logs.slice(0, 5).map(function (x) {
+        return '<div class="log-item"><b>✅ Terkirim ' + x.wkt + '</b><br>' + x.unit + '<br>GPS: ' + x.koor + '</div>';
+      }).join("");
+    }
+
+    function formatWaktuWita() {
+      var w = waktuWitaAsli(), bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+      var tgl = String(w.getUTCDate()).padStart(2, "0") + " " + bln[w.getUTCMonth()] + " " + w.getUTCFullYear();
+      var jam = String(w.getUTCHours()).padStart(2, "0") + ":" + String(w.getUTCMinutes()).padStart(2, "0") + " WITA";
+      return { jam: jam, full: tgl + " | " + jam };
+    }
+
+    function kirimServer(koor, denganFoto) {
+      terakhirKirim = Date.now();
+      var w = formatWaktuWita(), nama = document.getElementById("inNama").value.trim() || "Pegawai";
+      var unit = document.getElementById("inUnit").value, nip = document.getElementById("inNip").value.trim() || "-";
+      var badge = document.getElementById("statusBadge");
+      fetch(SB_URL, {
+        method: "POST", headers: HDR,
+        body: JSON.stringify({ nomor: unit, nama: nama, alamat: JSON.stringify({ koor: koor, foto: denganFoto ? fotoBase64 : "" }), poli: "GPS_PUSTU_APK", bayar: nip, waktu: w.full })
+      }).then(function (res) {
+        if (res.ok) {
+          badge.className = "badge active"; badge.innerText = "🔒 Terkunci Aktif • Terkirim " + w.jam;
+          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]"); logs.unshift({ wkt: w.full, unit: unit, koor: koor });
+          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs)); renderLog();
+        } else { badge.className = "badge err"; badge.innerText = "⚠️ Server Error: " + res.status; }
+      }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
+    }
+
+    function jalanPelacak(kirimAwalBaru) {
+      var badge = document.getElementById("statusBadge");
+      badge.className = "badge warn";
+      badge.innerText = kirimAwalBaru ? "🟡 Mengirim Absensi & Mengunci GPS..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
+      var sudah = !kirimAwalBaru;
+      terakhirKirim = Date.now();
+      function kirimTunggal(koor) { if (sudah) return; sudah = true; kirimServer(koor, true); }
+      if (kirimAwalBaru) { setTimeout(function () { kirimTunggal("-5.324500, 120.341200 (Indoor)"); }, 3500); }
+      if (navigator.geolocation) {
+        webWatchId = navigator.geolocation.watchPosition(function (pos) {
+          var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+          if (!sudah) { kirimTunggal(k); } else if (Date.now() - terakhirKirim > 900000) { kirimServer(k, false); }
+        }, function () {
+          if (!sudah) kirimTunggal("-5.324500, 120.341200 (Indoor)");
+        }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 8000 });
+      }
+    }
+
+    async function mulaiTugas() {
+      var nama = document.getElementById("inNama").value.trim();
+      if (!nama) return alert("Isi Nama Lengkap Pegawai terlebih dahulu.");
+      if (!fotoBase64) return alert("Ambil foto kamera terlebih dahulu.");
+      await sinkronWaktuServer();
+      if (!waktuServerValid) return alert("Pastikan koneksi internet HP aktif untuk memverifikasi waktu server.");
+      if (Math.abs(selisihWaktuServer) > 180000) return alert("🚨 JAM HP TIDAK SESUAI SERVER! Aktifkan Tanggal & Waktu Otomatis jaringan.");
+      localStorage.setItem("pk_pwa_nama", nama); localStorage.setItem("pk_pwa_unit", document.getElementById("inUnit").value);
+      localStorage.setItem("pk_pwa_nip", document.getElementById("inNip").value.trim()); localStorage.setItem("pk_pwa_kunci", "true");
+      updateUIKunci(); jalanPelacak(true);
+    }
+
+    function cekUnlockOperator() {
+      if (localStorage.getItem("pk_pwa_kunci") !== "true") return;
+      sinkronWaktuServer();
+      var nama = (localStorage.getItem("pk_pwa_nama") || "").trim();
+      if (nama) {
+        fetch(SB_URL + "?poli=eq.UNLOCK_GPS_APK&nama=eq." + encodeURIComponent(nama) + "&limit=1", { headers: { "apikey": SB_KEY } })
+          .then(function (r) { return r.json(); }).then(function (rows) {
+            if (Array.isArray(rows) && rows.length) {
+              fetch(SB_URL + "?poli=eq.UNLOCK_GPS_APK&nama=eq." + encodeURIComponent(nama), { method: "DELETE", headers: HDR }).catch(function () {});
+              localStorage.removeItem("pk_pwa_kunci");
+              if (webWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(webWatchId); webWatchId = null; }
+              updateUIKunci();
+              var badge = document.getElementById("statusBadge"); badge.className = "badge"; badge.innerText = "🔓 Dilepas oleh Operator (Tugas Selesai)";
+            }
+          }).catch(function () {});
+      }
+    }
+  </script>
+</body>
+</html>
