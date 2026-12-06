@@ -168,6 +168,7 @@
       document.getElementById("infoKunci").style.display = k ? "block" : "none";
     }
     window.onload = async function () {
+      if (location.search.indexOf("reset=1") !== -1) localStorage.removeItem("pk_pwa_kunci");
       sinkronWaktuServer();
       labelPerangkat = await deteksiPerangkatRiil();
       document.getElementById("infoHpTerdeteksi").innerText = "Perangkat Terdeteksi: " + labelPerangkat;
