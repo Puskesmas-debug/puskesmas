@@ -197,14 +197,67 @@
       return { jam: jam, full: tgl + " | " + jam };
     }
 
-    function deteksiPerangkat() {
+    async function deteksiPerangkatRiil() {
       var ua = navigator.userAgent || "";
-      if (/iPhone|iPad|iPod/i.test(ua)) return "🍎 iPhone (iOS)";
-      if (/Android/i.test(ua)) {
-        var m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
-        return "🤖 Android" + (m && m[1] ? " (" + m[1].trim() + ")" : "");
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+        var seri = "iPhone";
+        if (w === 375 && h === 667) seri = "iPhone SE / 8";
+        else if (w === 375 && h === 812) seri = "iPhone X / XS / 11 Pro / 13 Mini";
+        else if (w === 414 && h === 896) seri = "iPhone XR / XS Max / 11 / 11 Pro Max";
+        else if (w === 390 && h === 844) seri = "iPhone 12 / 13 / 14";
+        else if (w === 393 && h === 852) seri = "iPhone 14 Pro / 15 / 15 Pro / 16";
+        else if (w === 428 && h === 926) seri = "iPhone 12/13 Pro Max / 14 Plus";
+        else if (w === 430 && h === 932) seri = "iPhone 14/15 Pro Max / 15 Plus / 16 Plus";
+        else if (w === 402 && h === 874) seri = "iPhone 16 Pro";
+        else if (w === 440 && h === 956) seri = "iPhone 16 Pro Max";
+        return "🍎 " + seri + " (iOS)";
       }
-      return "💻 Komputer / Web";
+      if (/Android/i.test(ua)) {
+        var model = "";
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          try {
+            var info = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]);
+            if (info && info.model) model = info.model.trim();
+          } catch (e) {}
+        }
+        if (!model || model === "K") {
+          var m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+          if (m && m[1] && m[1].trim() !== "K") model = m[1].trim();
+        }
+        return model ? ("🤖 Android • " + model) : "🤖 Android HP";
+      }
+      return "💻 Komputer / Laptop";
+    }
+
+    async function kirimServer(koor, denganFoto) {
+      terakhirKirim = Date.now();
+      var w = formatWaktuWita(), nama = document.getElementById("inNama").value.trim() || "Pegawai";
+      var unit = document.getElementById("inUnit").value, nip = document.getElementById("inNip").value.trim() || "-";
+      var badge = document.getElementById("statusBadge");
+      var namaHpRiil = await deteksiPerangkatRiil();
+      fetch(SB_URL, {
+        method: "POST", headers: HDR,
+        body: JSON.stringify({
+          nomor: unit,
+          nama: nama,
+          alamat: JSON.stringify({
+            koor: koor,
+            foto: denganFoto ? fotoBase64 : "",
+            hp: namaHpRiil,
+            gpsStatus: "GPS AKTIF"
+          }),
+          poli: "GPS_PUSTU_APK",
+          bayar: nip,
+          waktu: w.full
+        })
+      }).then(function (res) {
+        if (res.ok) {
+          badge.className = "badge active"; badge.innerText = "🔒 Terkunci Aktif • Terkirim " + w.jam;
+          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]"); logs.unshift({ wkt: w.full, unit: unit, koor: koor });
+          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs)); renderLog();
+        } else { badge.className = "badge err"; badge.innerText = "⚠️ Server Error: " + res.status; }
+      }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
     }
 
     function kirimServer(koor, denganFoto) {
