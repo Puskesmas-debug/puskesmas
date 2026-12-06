@@ -247,30 +247,89 @@
       var jam = String(w.getUTCHours()).padStart(2, "0") + ":" + String(w.getUTCMinutes()).padStart(2, "0") + " WITA";
       return { jam: jam, full: tgl + " | " + jam };
     }
-
+    
     async function kirimServer(koor, denganFoto) {
       terakhirKirim = Date.now();
-      var w = formatWaktuWita(), nama = document.getElementById("inNama").value.trim() || "Pegawai";
-      var unit = document.getElementById("inUnit").value, nip = document.getElementById("inNip").value.trim() || "-";
+      var w = formatWaktuWita();
+      var nama = document.getElementById("inNama").value.trim() || "Pegawai";
+      var unit = document.getElementById("inUnit").value;
+      var nip = document.getElementById("inNip").value.trim() || "-";
       var badge = document.getElementById("statusBadge");
       var hp = labelPerangkat || await deteksiPerangkatRiil();
+
+      var payload = {
+        nomor: unit,
+        nama: nama,
+        alamat: JSON.stringify({
+          koor: koor,
+          foto: denganFoto ? fotoBase64 : "",
+          hp: hp,
+          gpsStatus: "GPS AKTIF"
+        }),
+        poli: "GPS_PUSTU_APK",
+        bayar: nip,
+        waktu: w.full
+      };
+
+      if (denganFoto) localStorage.setItem("pk_antrean_pending", JSON.stringify(payload));
+
+      badge.className = "badge warn";
+      badge.innerText = "⏳ Mengirim ke Server Puskesmas...";
+
       fetch(SB_URL, {
-        method: "POST", headers: HDR,
-        body: JSON.stringify({
-          nomor: unit, nama: nama,
-          alamat: JSON.stringify({ koor: koor, foto: denganFoto ? fotoBase64 : "", hp: hp, gpsStatus: "GPS AKTIF" }),
-          poli: "GPS_PUSTU_APK", bayar: nip, waktu: w.full
-        })
-      }).then(function (res) {
+        method: "POST",
+        headers: Object.assign({}, HDR, { "Prefer": "return=representation" }),
+        body: JSON.stringify(payload)
+      }).then(async function (res) {
         if (res.ok) {
-          badge.className = "badge active"; badge.innerText = "🔒 Terkunci Aktif • Terkirim " + w.jam;
-          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]"); logs.unshift({ wkt: w.full, unit: unit, koor: koor });
-          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs)); renderLog();
-        } else { badge.className = "badge err"; badge.innerText = "⚠️ Server Error: " + res.status; }
-      }).catch(function () { badge.className = "badge err"; badge.innerText = "⚠️ Gagal Internet HP"; });
+          var dataRes = [];
+          try { dataRes = await res.json(); } catch (e) {}
+          var tiketId = (dataRes && dataRes[0] && dataRes[0].id) ? ("#" + dataRes[0].id) : "OK";
+          localStorage.removeItem("pk_antrean_pending");
+          badge.className = "badge active";
+          badge.innerText = "✅ DITERIMA SERVER (" + tiketId + ") • " + w.jam;
+          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]");
+          logs.unshift({ wkt: w.full + " [Tiket " + tiketId + "]", unit: unit, koor: koor });
+          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs));
+          renderLog();
+        } else {
+          badge.className = "badge err";
+          badge.innerText = "⚠️ Macet Sinyal (" + res.status + ") — Mengulang Otomatis...";
+        }
+      }).catch(function () {
+        badge.className = "badge warn";
+        badge.innerText = "📡 Sinyal Lemah — Tersimpan di HP, Mengirim Ulang Otomatis...";
+      });
     }
 
-    function jalanPelacak(kirimAwalBaru) {
+    setInterval(function () {
+      var pending = localStorage.getItem("pk_antrean_pending");
+      if (!pending) return;
+      var badge = document.getElementById("statusBadge");
+      badge.className = "badge warn";
+      badge.innerText = "🔄 Mencoba Kirim Ulang Data Tertunda...";
+      fetch(SB_URL, {
+        method: "POST",
+        headers: Object.assign({}, HDR, { "Prefer": "return=representation" }),
+        body: pending
+      }).then(async function (res) {
+        if (res.ok) {
+          var dataRes = [];
+          try { dataRes = await res.json(); } catch (e) {}
+          var tiketId = (dataRes && dataRes[0] && dataRes[0].id) ? ("#" + dataRes[0].id) : "OK";
+          var obj = JSON.parse(pending);
+          localStorage.removeItem("pk_antrean_pending");
+          badge.className = "badge active";
+          badge.innerText = "✅ TERKIRIM SUSULAN (" + tiketId + ")";
+          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]");
+          logs.unshift({ wkt: obj.waktu + " [Susulan " + tiketId + "]", unit: obj.nomor, koor: "Terkirim otomatis saat sinyal pulih" });
+          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs));
+          renderLog();
+        }
+      }).catch(function () {});
+    }, 12000);
+
+      function jalanPelacak(kirimAwalBaru) {
       var badge = document.getElementById("statusBadge");
       badge.className = "badge warn";
       badge.innerText = kirimAwalBaru ? "🟡 Mengirim Foto & Mengunci GPS..." : "🔒 Terkunci Aktif - Pelacakan Berjalan";
