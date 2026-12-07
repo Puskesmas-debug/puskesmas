@@ -606,8 +606,8 @@
     }
 
     function resetKamera3D() {
-      sudutY3D = -0.45;
-      sudutX3D = -0.35;
+      sudutY3D = -0.32;
+      sudutX3D = 0.32;
       geserX = 0;
       geserY = 0;
       zoom3D = 1.0;
@@ -631,7 +631,6 @@
         const rx = x * cosY - z * sinY;
         const rz = x * sinY + z * cosY;
 
-        const cosX = Math.cos(sudutX3D), sinX = Math.sin(sudutX3D);
         const cosX = Math.cos(sudutX3D), sinX = Math.sin(sudutX3D);
         const ry = y * cosX - rz * sinX;
         const fz = -y * sinX + rz * cosX;
