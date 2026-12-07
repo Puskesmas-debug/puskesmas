@@ -677,7 +677,7 @@
       // Susun arsitektur BLUD UPT Puskesmas Kajang
       let semuaBidang = [];
       // 1. Halaman Paving & Taman
-      semuaBidang.push(...buatBalok(0, -0.15, 0, 8.4, 0.15, 5.4, '#94a3b8', '#64748b', '#475569'));
+      semuaBidang.push(...buatBalok(0, -0.15, -1.0, 8.8, 0.15, 7.4, '#94a3b8', '#64748b', '#475569'));
       semuaBidang.push(...buatBalok(-3.1, 0, 1.5, 1.5, 0.08, 1.5, '#22c55e', '#16a34a', '#15803d'));
 
       // 2. Gedung Utama 2 Lantai (Biru Cerah Khas Puskesmas Kajang)
@@ -687,13 +687,13 @@
       // Atap Limas Gedung Utama
       semuaBidang.push(...buatAtapLimas(-0.8, 2.2, -0.4, 3.8, 0.85, 2.1, '#9a3412'));
        // 2B. Gedung Belakang (Rawat Inap / Kantor Belakang)
-      semuaBidang.push(...buatBalok(-0.4, 0, -2.0, 4.6, 2.0, 1.3, '#0284c7', '#0369a1', '#075985'));
-      semuaBidang.push(...buatBalok(-0.4, 0.98, -2.0, 4.72, 0.12, 1.4, '#fef3c7', '#fde68a', '#fcd34d'));
-      semuaBidang.push(...buatAtapLimas(-0.4, 2.0, -2.0, 4.9, 0.8, 1.55, '#7c2d12'));
-      [-2.0, -1.0, 0.0, 1.0].forEach(bx => {
-        semuaBidang.push(...buatBalok(bx, 1.25, -1.32, 0.45, 0.48, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
-        semuaBidang.push(...buatBalok(bx, 0.32, -1.32, 0.45, 0.48, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
-      });
+      semuaBidang.push(...buatBalok(-0.4, 0, -3.1, 5.6, 2.0, 1.4, '#0284c7', '#0369a1', '#075985'));
+      semuaBidang.push(...buatBalok(-0.4, 0.98, -3.1, 5.75, 0.12, 1.52, '#fef3c7', '#fde68a', '#fcd34d'));
+      semuaBidang.push(...buatAtapLimas(-0.4, 2.0, -3.1, 5.9, 0.8, 1.65, '#7c2d12'));
+      [-2.5, -1.2, 0.1, 1.4].forEach(bx => {
+      semuaBidang.push(...buatBalok(bx, 1.25, -2.38, 0.45, 0.48, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
+      semuaBidang.push(...buatBalok(bx, 0.32, -2.38, 0.45, 0.48, 0.06, '#e0f2fe', '#38bdf8', '#0284c7'));
+       });
 
 
       // Jendela Kaca Lantai 2 (4 jendela) & Lantai 1 (2 jendela)
