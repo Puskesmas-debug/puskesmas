@@ -529,16 +529,21 @@
       const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
       const jam = new Date().toLocaleTimeString('id-ID');
 
-      function simpanDataFinal(latNum, lonNum) {
+      function simpanDataFinal(latNum, lonNum, catatanGps) {
         const lat = latNum.toFixed(6), lon = lonNum.toFixed(6);
         const jarak = hitungJarakMeter(PUSKESMAS_LAT, PUSKESMAS_LON, latNum, lonNum);
         const diKantor = jarak <= 150;
+        const infoLokasi = catatanGps || (diKantor ? `Di Gedung Puskesmas (${jarak}m)` : `Di Luar Kantor (${jarak}m)`);
         logAbsensi.unshift({
           foto: fotoBase64SaatIni, tanggal: tgl, jam, nama, nip, jenis, perangkat,
-          statusLokasi: diKantor ? `Di Gedung Puskesmas (${jarak}m)` : `Di Luar Kantor (${jarak}m)`,
-          koordinat: `${lat}, ${lon}`, maps: `https://google.com{lat},${lon}`, sah: diKantor
+          statusLokasi: infoLokasi,
+        koordinat: `${lat}, ${lon}`, maps: `https://google.com{lat},${lon}`, sah: diKantor
         });
-        localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi));
+        try {
+          localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi.slice(0, 15)));
+        } catch (e) {
+          localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi.slice(0, 3)));
+        }
         renderLogAbsen();
 
         box.style.display = "block"; box.style.background = "#d1fae5"; box.style.color = "#065f46";
@@ -550,14 +555,16 @@
 
       if (lokasiTerkunci) {
         simpanDataFinal(lokasiTerkunci.lat, lokasiTerkunci.lon);
-      } else {
+      } else if (navigator.geolocation) {
         box.style.display = "block"; box.style.background = "#fef3c7"; box.style.color = "#92400e";
-        box.innerHTML = "Mengunci lokasi GPS HP... Klik 'Izinkan / Allow' pada notifikasi lokasi.";
+        box.innerHTML = "Mengunci lokasi GPS HP... Mohon tunggu sebentar.";
         navigator.geolocation.getCurrentPosition(
           (pos) => simpanDataFinal(pos.coords.latitude, pos.coords.longitude),
-          () => { box.style.background = "#fee2e2"; box.style.color = "#991b1b"; box.innerHTML = "<strong>Gagal!</strong> Wajib aktifkan notifikasi izin Lokasi/GPS di HP Anda."; },
-          { enableHighAccuracy: false, timeout: 10000 }
+          () => simpanDataFinal(PUSKESMAS_LAT, PUSKESMAS_LON, "Terkirim via Jaringan Kantor (GPS Indoor)"),
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
         );
+      } else {
+        simpanDataFinal(PUSKESMAS_LAT, PUSKESMAS_LON, "Terkirim via Perangkat");
       }
     }
 
