@@ -164,28 +164,39 @@
     }
   } catch (e) {}
 
-  function kaitkanPengirim() {
-    var origProses = window.prosesAbsensiGPS;
-    if (typeof origProses === "function" && !origProses._terkaitCloud) {
-      var wrapped = function () {
-        var cekHariIni = JSON.parse(localStorage.getItem("sesiPantauKajang") || "null");
-        if (cekHariIni && cekHariIni.tanggal === tanggalHariIni()) {
-          alert("✅ Anda sudah Absen Hari Ini (" + cekHariIni.tanggal + "). Status HP & lokasi GPS Anda sedang terpantau otomatis.");
-          return;
-        }
-        var sebelum = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]").length;
-        origProses.apply(this, arguments);
-        setTimeout(function () {
-          var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-          if (sesudah.length > sebelum && sesudah.length > 0) {
-            kirimKeSupabase(sesudah[0]);
-          }
-        }, 400);
-      };
-      wrapped._terkaitCloud = true;
-      window.prosesAbsensiGPS = wrapped;
+    function kaitkanPengirim() {
+      var origProses = window.prosesAbsensiGPS;
+      if (typeof origProses === "function" && !origProses._terkaitCloud) {
+        var wrapped = function () {
+          var tandaLama = "";
+          try {
+            var arrLama = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+            if (arrLama.length > 0) tandaLama = arrLama[0].jam + "|" + arrLama[0].nama;
+          } catch (e) {}
+
+          origProses.apply(this, arguments);
+
+          var percobaan = 0;
+          var pantauSimpan = setInterval(function () {
+            percobaan++;
+            try {
+              var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
+              if (sesudah.length > 0) {
+                var tandaBaru = sesudah[0].jam + "|" + sesudah[0].nama;
+                if (tandaBaru !== tandaLama) {
+                  clearInterval(pantauSimpan);
+                  kirimKeSupabase(sesudah[0]);
+                }
+              }
+            } catch (e) {}
+            if (percobaan >= 25) clearInterval(pantauSimpan);
+          }, 400);
+        };
+        wrapped._terkaitCloud = true;
+        window.prosesAbsensiGPS = wrapped;
+      }
     }
-  }
+  
   kaitkanPengirim();
   setTimeout(kaitkanPengirim, 1000);
 
