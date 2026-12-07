@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BLUD UPT Puskesmas Kajang — Layanan Kesehatan Masyarakat</title>
-  <script>
-    if (window.location.hash === "#absen" || window.location.hash === "#absensi-pegawai" || window.location.hash === "#presensi" || window.location.search.indexOf("absen") !== -1) {
-      window.location.replace("presensi-pegawai.html");
-    }
-  </script>
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #b4c3d4; color: #1e293b; line-height: 1.6; }
     nav { background-color: #047857; color: white; padding: 14px 24px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
@@ -76,7 +70,7 @@
         <a href="javascript:void(0)" onclick="bukaTab('antrean')">Antrean Online</a>
         <a href="javascript:void(0)" onclick="bukaTab('jadwal')">Jadwal Poli</a>
         <a href="javascript:void(0)" onclick="bukaTab('tools-imt')">Cek Gizi (IMT)</a>
-        <a href="presensi-pegawai.html" class="btn-absen-nav">Absensi Pegawai (QR/GPS)</a>
+        <a href="javascript:void(0)" onclick="bukaTab('absensi-pegawai')" class="btn-absen-nav">Absensi Pegawai (QR/GPS)</a>
         <button onclick="bukaModalAdmin()" class="btn-admin-nav">Login Petugas</button>
       </div>
     </div>
@@ -257,15 +251,6 @@
     </section>
 
     <section id="absensi-pegawai">
-    <script>
-      if (typeof bukaTab === "function") {
-        const _bukaTabAsli = bukaTab;
-        bukaTab = function(tab) {
-          if (tab === "absensi-pegawai") { window.location.href = "presensi-pegawai.html"; return; }
-          _bukaTabAsli(tab);
-        };
-      }
-    </script>
       <div class="sec-header">
         <div>
           <h3>Absensi Pegawai BLUD UPT Puskesmas Kajang (QR, Foto & GPS)</h3>
