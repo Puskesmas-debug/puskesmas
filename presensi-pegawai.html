@@ -169,6 +169,12 @@
     }
     window.onload = async function () {
       if (location.search.indexOf("reset=1") !== -1) localStorage.removeItem("pk_pwa_kunci");
+            var tglHariIni = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      if (localStorage.getItem("pk_pwa_tgl") !== tglHariIni) {
+        localStorage.removeItem("pk_pwa_kunci");
+        localStorage.setItem("pk_pwa_tgl", tglHariIni);
+      }
+
       sinkronWaktuServer();
       labelPerangkat = await deteksiPerangkatRiil();
       document.getElementById("infoHpTerdeteksi").innerText = "Perangkat Terdeteksi: " + labelPerangkat;
