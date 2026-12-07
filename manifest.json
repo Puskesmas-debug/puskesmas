@@ -1,7 +1,7 @@
 {
   "name": "BLUD UPT Puskesmas Kajang",
   "short_name": "Puskesmas Kajang",
-  "start_url": "absensi-pustu.html",
+  "start_url": "presensi-pegawai.html",
   "display": "standalone",
   "background_color": "#064e3b",
   "theme_color": "#064e3b",
