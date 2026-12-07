@@ -221,6 +221,7 @@
 
     function hapusSemua() {
       if (!confirm("Bersihkan seluruh log GPS & Foto dari aplikasi Android?")) return;
+      fetch(SB_URL + "?poli=eq.UNLOCK_GPS_APK", { method: "DELETE", headers: HDR });
       fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK", {
         method: "DELETE",
         headers: HDR
@@ -228,6 +229,7 @@
         muatData();
       });
     }
+
     window.unduhExcelGps = function () {
       var rows = document.querySelectorAll("#tbodyData tr");
       var tglCetak = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
