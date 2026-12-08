@@ -162,25 +162,38 @@ function pasangFormPublik() {
     }
   }, true);
 
+  function cariKoordinatDraf(r) {
+    var kandidat = [
+      r.lat && r.lng ? String(r.lat) + ", " + String(r.lng) : "",
+      r.bayar || "",
+      r.alamat || ""
+    ];
+    for (var i = 0; i < kandidat.length; i++) {
+      var match = String(kandidat[i]).match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+      if (match) return match[1] + ", " + match[2];
+    }
+    return "";
+  }
+
   function renderTabelOperator(rows) {
     rows = (rows || []).filter(function (x) { return x.poli !== "ULASAN_PUBLIK" && x.poli !== "GPS_PUSTU_APK" && x.poli !== "UNLOCK_GPS_APK"; });
     var tb = document.getElementById("tbDrafAntreanOperator");
     var cnt = document.getElementById("cntDrafAntreanOperator");
     if (!tb) return;
-    if (cnt) cnt.textContent = rows.length + " Pasien";
+    if (cnt) cnt.textContent = rows.length + " Pengaduan";
 
     if (rows.length === 0) {
-      tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;">Belum ada pasien mendaftar antrean online.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;">Belum ada pengaduan atau komentar masyarakat masuk.</td></tr>';
       return;
     }
 
     var html = "";
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      var warnaBayar = (r.bayar || "").indexOf("BPJS") !== -1 ? "background:#dcfce7;color:#166534;" : "background:#fef3c7;color:#92400e;";
-      var linkPeta = "https://openstreetmap.org" + "/?mlat=" + encodeURIComponent(r.lat) + "&mlon=" + encodeURIComponent(r.lng) + "#map=18/" + encodeURIComponent(r.lat) + "/" + encodeURIComponent(r.lng);
-      var gpsBtn = (r.lat && r.lng)
-        ? '<a href="' + linkPeta + '" target="_blank" rel="noopener noreferrer" style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:bold;margin-right:5px;display:inline-block;">📍 Lokasi GPS</a>'
+      var koordinatGPS = cariKoordinatDraf(r);
+      var linkPeta = "https://" + "https://google.com" + encodeURIComponent(koordinatGPS);
+      var gpsBtn = koordinatGPS
+        ? '<a href="' + linkPeta + '" target="_blank" rel="noopener noreferrer" style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;margin-right:6px;">📍 Buka Peta</a>'
         : '<span style="font-size:11px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
 
       html +=
@@ -189,11 +202,11 @@ function pasangFormPublik() {
           '<td style="padding:10px 12px;font-weight:600;color:#0f172a;">' + (r.nama || "-") + '</td>' +
           '<td style="padding:10px 12px;color:#334155;">' + (r.alamat || "-") + '</td>' +
           '<td style="padding:10px 12px;color:#334155;">' + (r.poli || "-") + '</td>' +
-          '<td style="padding:10px 12px;"><span style="' + warnaBayar + 'padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;">' + (r.bayar || "Umum") + '</span></td>' +
+          '<td style="padding:10px 12px;font-size:12px;color:#475569;">' + (koordinatGPS || r.bayar || "-") + '</td>' +
           '<td style="padding:10px 12px;font-size:12px;color:#475569;">' + (r.waktu || "-") + '</td>' +
           '<td style="padding:10px 12px;text-align:center;white-space:nowrap;">' +
             gpsBtn +
-            '<button type="button" data-id="' + r.id + '" data-nama="' + (r.nama || "") + '" class="btnHapusAntreanOp" style="background:#ef4444;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Hapus</button>' +
+            '<button type="button" data-id="' + r.id + '" data-nama="' + (r.nama || "") + '" class="btnHapusAntreanOp" style="background:#ef4444;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Hapus</button>' +
           '</td>' +
         '</tr>';
     }
@@ -243,21 +256,21 @@ function pasangFormPublik() {
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">' +
         '<div>' +
           '<span style="background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:bold;">🔒 PRIVASI KHUSUS OPERATOR</span>' +
-          '<h3 style="margin:6px 0 0;font-size:18px;color:#0f172a;">📋 Draf Pasien Terdaftar Antrean Online</h3>' +
-          '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Tersinkron real-time dari server Supabase (Alamat, Tanggal & Jam Daftar, serta Lokasi GPS jika ada barang tertinggal).</p>' +
+          '<h3 style="margin:6px 0 0;font-size:18px;color:#0f172a;">📢 Draf Pengaduan &amp; Komentar Masyarakat</h3>' +
+          '<p style="margin:2px 0 0;font-size:12px;color:#64748b;">Tersinkron real-time dari server Supabase (Komentar/Aduan, Kategori, Waktu, serta Titik Lokasi GPS Pengadu).</p>' +
         '</div>' +
-        '<span id="cntDrafAntreanOperator" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;">0 Pasien</span>' +
+        '<span id="cntDrafAntreanOperator" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;">0 Pengaduan</span>' +
       '</div>' +
       '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;">' +
         '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
           '<thead style="background:#f8fafc;color:#475569;border-bottom:1px solid #e2e8f0;">' +
             '<tr>' +
-              '<th style="padding:10px 12px;">No. Antrean</th>' +
-              '<th style="padding:10px 12px;">Nama Pasien</th>' +
-              '<th style="padding:10px 12px;">Alamat</th>' +
-              '<th style="padding:10px 12px;">Poliklinik</th>' +
-              '<th style="padding:10px 12px;">Pembayaran</th>' +
-              '<th style="padding:10px 12px;">Tanggal & Jam</th>' +
+              '<th style="padding:10px 12px;">Kode Tiket</th>' +
+              '<th style="padding:10px 12px;">Nama &amp; No. WA</th>' +
+              '<th style="padding:10px 12px;">Komentar / Isi Aduan</th>' +
+              '<th style="padding:10px 12px;">Kategori Layanan</th>' +
+              '<th style="padding:10px 12px;">Titik GPS</th>' +
+              '<th style="padding:10px 12px;">Tanggal &amp; Jam</th>' +
               '<th style="padding:10px 12px;text-align:center;">Lokasi GPS & Hapus</th>' +
             '</tr>' +
           '</thead>' +
