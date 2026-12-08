@@ -45,38 +45,61 @@
   }
 
   function kirimKeSupabase(item) {
-    var mapsBersih = "https://google.com" + (item.koordinat || "-5.333883,120.364748").replace(/\s+/g, "");
-    var payload = {
+    const koordinat = item.koordinat || '';
+    const mapsBersih = koordinat
+      ? 'https://google.com' + encodeURIComponent(koordinat)
+      : '';
+
+    const payload = {
       tanggal: item.tanggal || tanggalHariIni(),
-      jam: item.jam || "",
-      nama: item.nama || "",
-      nip: item.nip || "",
-      jenis: "ABSEN HARIAN (Live Tracking)",
-      perangkat: item.perangkat || "",
-      status_lokasi: (item.statusLokasi || "Di Gedung Puskesmas") + " • Ping " + formatJamMenit(),
-      koordinat: item.koordinat || "",
-      maps: sisipTimestampMaps(mapsBersih),
-      foto: item.foto || "",
-      sah: item.sah !== false
+      jam: item.jam || '',
+      nama: item.nama || '',
+      nip: item.nip || '',
+      jenis: item.jenis || 'ABSEN HARIAN',
+      perangkat: item.perangkat || '',
+      status_lokasi: item.statusLokasi || 'GPS tidak tersedia',
+      koordinat,
+      maps: mapsBersih ? sisipTimestampMaps(mapsBersih) : '',
+      foto: item.foto || '',
+      sah: item.sah === true
     };
-    fetch(SB_URL, {
-      method: "POST",
+
+    return fetch(SB_URL, {
+      method: 'POST',
       headers: HEADERS,
       body: JSON.stringify(payload)
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (Array.isArray(res) && res[0] && res[0].id) {
-          localStorage.setItem("sesiPantauKajang", JSON.stringify({
-            db_id: res[0].id,
-            tanggal: payload.tanggal,
-            nip: payload.nip
-          }));
-          mulaiLiveTrackingHP();
-        }
-      })
-      .catch(function () {});
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (body) {
+          throw new Error(
+            'Supabase mengembalikan HTTP ' + response.status +
+            (body ? ': ' + body : '')
+          );
+        });
+      }
+
+      return response.json();
+    }).then(function (rows) {
+      if (!Array.isArray(rows) || !rows[0] || !rows[0].id) {
+        throw new Error('Supabase tidak mengembalikan ID catatan absensi.');
+      }
+
+      try {
+        localStorage.setItem('sesiPantauKajang', JSON.stringify({
+          db_id: rows[0].id,
+          tanggal: payload.tanggal,
+          nip: payload.nip
+        }));
+        mulaiLiveTrackingHP();
+      } catch (e) {
+        console.warn('Sesi live tracking tidak dapat disimpan:', e);
+      }
+
+      return rows[0];
+    });
   }
+
+  window.kirimAbsensiKeSupabase = kirimKeSupabase;
 
   // Pelacakan GPS Live (watchPosition tiap berpindah + heartbeat tiap 2 menit)
   var watchId = null;
@@ -163,42 +186,6 @@
       localStorage.removeItem("sesiPantauKajang");
     }
   } catch (e) {}
-
-    function kaitkanPengirim() {
-      var origProses = window.prosesAbsensiGPS;
-      if (typeof origProses === "function" && !origProses._terkaitCloud) {
-        var wrapped = function () {
-          var tandaLama = "";
-          try {
-            var arrLama = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-            if (arrLama.length > 0) tandaLama = arrLama[0].jam + "|" + arrLama[0].nama;
-          } catch (e) {}
-
-          origProses.apply(this, arguments);
-
-          var percobaan = 0;
-          var pantauSimpan = setInterval(function () {
-            percobaan++;
-            try {
-              var sesudah = JSON.parse(localStorage.getItem("logAbsensiKajang") || "[]");
-              if (sesudah.length > 0) {
-                var tandaBaru = sesudah[0].jam + "|" + sesudah[0].nama;
-                if (tandaBaru !== tandaLama) {
-                  clearInterval(pantauSimpan);
-                  kirimKeSupabase(sesudah[0]);
-                }
-              }
-            } catch (e) {}
-            if (percobaan >= 25) clearInterval(pantauSimpan);
-          }, 400);
-        };
-        wrapped._terkaitCloud = true;
-        window.prosesAbsensiGPS = wrapped;
-      }
-    }
-  
-  kaitkanPengirim();
-  setTimeout(kaitkanPengirim, 1000);
 
   function perbaruiStatistikPegawaiUnik(rows) {
     var elAkun = document.getElementById("statTotalAkun");
