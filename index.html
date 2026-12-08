@@ -507,8 +507,16 @@
       const jenis = document.getElementById('jenisAbsen').value;
       const box = document.getElementById('statusAbsenBox');
 
-      if (!nama || !nip) { alert("Isi Nama Lengkap dan NIP/NRP terlebih dahulu!"); return; }
-      if (!fotoBase64SaatIni) { alert("Wajib ambil Foto Selfie Bukti Kehadiran terlebih dahulu!"); return; }
+      if (!nama || !nip) {
+        box.style.display = "block"; box.style.background = "#fee2e2"; box.style.color = "#991b1b";
+        box.innerHTML = "⚠️ Isi Nama Lengkap dan NIP/NRP terlebih dahulu!";
+        return;
+      }
+      if (!fotoBase64SaatIni) {
+        box.style.display = "block"; box.style.background = "#fee2e2"; box.style.color = "#991b1b";
+        box.innerHTML = "⚠️ Wajib ambil Foto Selfie Bukti Kehadiran terlebih dahulu sampai foto muncul!";
+        return;
+      }
 
       const perangkat = deteksiPerangkatHP();
       const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
