@@ -191,9 +191,8 @@ function pasangFormPublik() {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var koordinatGPS = cariKoordinatDraf(r);
-      var linkPeta = "https://" + "google.com/maps?q=" + encodeURIComponent(koordinatGPS);
       var gpsBtn = koordinatGPS
-        ? '<a href="' + linkPeta + '" target="_blank" rel="noopener noreferrer" style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;margin-right:6px;">📍 Buka Peta</a>'
+        ? '<button type="button" onclick="window.open(\'https://google.com' + encodeURIComponent(koordinatGPS) + '\',\'_blank\')" style="background:#0284c7;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;">📍 Buka Peta</button>'
         : '<span style="font-size:11px;color:#94a3b8;margin-right:6px;">GPS Off</span>';
 
       html +=
