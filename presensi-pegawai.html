@@ -395,20 +395,44 @@
       }
 
       if (kirimAwalBaru) {
-        navigator.geolocation.getCurrentPosition(function (pos) {
-          var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
-          kirimServer(k, true);
-          mulaiPantauBerkala();
-        }, function () {
-          navigator.geolocation.getCurrentPosition(function (pos2) {
-            var k2 = pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6);
-            kirimServer(k2, true);
+        var terbaik = null;
+        var selesaiKunci = false;
+        var watchIdAwal = navigator.geolocation.watchPosition(
+          function (pos) {
+            if (selesaiKunci) return;
+            if (!terbaik || pos.coords.accuracy < terbaik.coords.accuracy) {
+              terbaik = pos;
+            }
+            if (pos.coords.accuracy <= 20) {
+              selesaiKunci = true;
+              navigator.geolocation.clearWatch(watchIdAwal);
+              var k = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+              kirimServer(k, true);
+              mulaiPantauBerkala();
+            }
+          },
+          function () {
+            if (selesaiKunci) return;
+            selesaiKunci = true;
+            navigator.geolocation.clearWatch(watchIdAwal);
+            kirimServer("GPS MATI", true).catch(function () {});
             mulaiPantauBerkala();
-        }, function () {
-          kirimServer("GPS MATI", true).catch(function () {});
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+
+        setTimeout(function () {
+          if (selesaiKunci) return;
+          selesaiKunci = true;
+          navigator.geolocation.clearWatch(watchIdAwal);
+          if (terbaik) {
+            var k = terbaik.coords.latitude.toFixed(6) + ", " + terbaik.coords.longitude.toFixed(6);
+            kirimServer(k, true);
+          } else {
+            kirimServer("GPS MATI", true).catch(function () {});
+          }
           mulaiPantauBerkala();
-        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
-      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+        }, 4000);
       } else {
         mulaiPantauBerkala();
       }
