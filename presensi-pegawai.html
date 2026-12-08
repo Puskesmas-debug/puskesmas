@@ -255,7 +255,6 @@
     }
     
     async function kirimServer(koor, denganFoto) {
-      terakhirKirim = Date.now();
       var w = formatWaktuWita();
       var nama = document.getElementById("inNama").value.trim() || "Pegawai";
       var unit = document.getElementById("inUnit").value;
@@ -263,49 +262,88 @@
       var badge = document.getElementById("statusBadge");
       var hp = labelPerangkat || await deteksiPerangkatRiil();
 
+      var gpsTidakTersedia =
+        !koor || koor === "GPS MATI" || koor === "GPS TIDAK TERSEDIA";
+
       var payload = {
         nomor: unit,
         nama: nama,
         alamat: JSON.stringify({
-          koor: koor,
+          koor: gpsTidakTersedia ? "GPS MATI" : koor,
           foto: denganFoto ? fotoBase64 : "",
           hp: hp,
-          gpsStatus: "GPS AKTIF"
+          gpsStatus: gpsTidakTersedia ? "GPS MATI" : "GPS AKTIF"
         }),
         poli: "GPS_PUSTU_APK",
         bayar: nip,
         waktu: w.full
       };
 
-      if (denganFoto) localStorage.setItem("pk_antrean_pending", JSON.stringify(payload));
+      if (denganFoto) {
+        localStorage.setItem("pk_antrean_pending", JSON.stringify(payload));
+      }
 
       badge.className = "badge warn";
       badge.innerText = "⏳ Mengirim ke Server Puskesmas...";
 
-      fetch(SB_URL, {
-        method: "POST",
-        headers: Object.assign({}, HDR, { "Prefer": "return=representation" }),
-        body: JSON.stringify(payload)
-      }).then(async function (res) {
-        if (res.ok) {
-          var dataRes = [];
-          try { dataRes = await res.json(); } catch (e) {}
-          var tiketId = (dataRes && dataRes[0] && dataRes[0].id) ? ("#" + dataRes[0].id) : "OK";
-          localStorage.removeItem("pk_antrean_pending");
-          badge.className = "badge active";
-          badge.innerText = "✅ DITERIMA SERVER (" + tiketId + ") • " + w.jam;
-          var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]");
-          logs.unshift({ wkt: w.full + " [Tiket " + tiketId + "]", unit: unit, koor: koor });
-          localStorage.setItem("pk_pwa_logs", JSON.stringify(logs));
-          renderLog();
-        } else {
-          badge.className = "badge err";
-          badge.innerText = "⚠️ Macet Sinyal (" + res.status + ") — Mengulang Otomatis...";
+      try {
+        var res = await fetch(SB_URL, {
+          method: "POST",
+          headers: Object.assign({}, HDR, {
+            "Prefer": "return=representation"
+          }),
+          body: JSON.stringify(payload)
+        });
+
+        var body = await res.text();
+        var dataRes = [];
+
+        if (body) {
+          try {
+            dataRes = JSON.parse(body);
+          } catch (e) {
+            dataRes = [];
+          }
         }
-      }).catch(function () {
-        badge.className = "badge warn";
-        badge.innerText = "📡 Sinyal Lemah — Tersimpan di HP, Mengirim Ulang Otomatis...";
-      });
+
+        if (!res.ok) {
+          throw new Error(
+            "HTTP " + res.status + (body ? ": " + body : "")
+          );
+        }
+
+        var tiketId =
+          dataRes && dataRes[0] && dataRes[0].id
+            ? "#" + dataRes[0].id
+            : "OK";
+
+        localStorage.removeItem("pk_antrean_pending");
+        terakhirKirim = Date.now();
+
+        badge.className = "badge active";
+        badge.innerText = "✅ DITERIMA SERVER (" + tiketId + ") • " + w.jam;
+
+        var logs = JSON.parse(localStorage.getItem("pk_pwa_logs") || "[]");
+        logs.unshift({
+          wkt: w.full + " [Tiket " + tiketId + "]",
+          unit: unit,
+          koor: gpsTidakTersedia ? "GPS tidak tersedia" : koor
+        });
+        localStorage.setItem("pk_pwa_logs", JSON.stringify(logs));
+        renderLog();
+
+        return dataRes[0] || null;
+      } catch (e) {
+        badge.className = "badge err";
+        badge.innerText =
+          "❌ Gagal mengirim: " + (e && e.message ? e.message : e);
+
+        if (denganFoto) {
+          localStorage.setItem("pk_antrean_pending", JSON.stringify(payload));
+        }
+
+        throw e;
+      }
     }
 
     setInterval(function () {
@@ -342,7 +380,7 @@
       terakhirKirim = Date.now();
 
       if (!navigator.geolocation) {
-        alert("Browser HP Anda tidak mendukung GPS.");
+        kirimServer("GPS MATI", true).catch(function () {});
         return;
       }
 
@@ -367,7 +405,7 @@
             kirimServer(k2, true);
             mulaiPantauBerkala();
         }, function () {
-          kirimServer("-5.348564, 120.296079 (Lokasi Jaringan / Indoor)", true);
+          kirimServer("GPS MATI", true).catch(function () {});
           mulaiPantauBerkala();
         }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
       }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
