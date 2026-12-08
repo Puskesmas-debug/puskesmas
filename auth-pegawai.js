@@ -102,7 +102,7 @@
         for (var j = 0; j < arr.length; j++) {
           if (arr[j].koordinat) {
             var kClean = arr[j].koordinat.replace(/\s+/g, '');
-            arr[j].maps = 'https://google.com' + kClean;
+            arr[j].maps = 'https://google.com/maps?q=' + kClean;
           }
         }
         val = JSON.stringify(arr);
