@@ -121,13 +121,24 @@
     var HDR = { "apikey": SB_KEY, "Content-Type": "application/json" };
     var cacheRows = [];
 
-    function muatData() {
-      fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&order=id.desc&limit=100", { headers: { "apikey": SB_KEY } })
-        .then(function (r) { return r.json(); })
-        .then(function (rows) {
-          cacheRows = Array.isArray(rows) ? rows : [];
-          renderTabel();
-        }).catch(function () {});
+    async function muatData() {
+      var tb = document.getElementById("tbodyData");
+      try {
+        var res = await fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&order=id.desc&limit=100", {
+          headers: { "apikey": SB_KEY }
+        });
+        if (!res.ok) {
+          var errTxt = await res.text();
+          throw new Error("HTTP " + res.status + (errTxt ? ": " + errTxt : ""));
+        }
+        var rows = await res.json();
+        cacheRows = Array.isArray(rows) ? rows : [];
+        renderTabel();
+      } catch (e) {
+        if (tb) {
+          tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#dc2626;padding:24px;font-weight:700;">⚠️ Gagal memuat data server: ' + (e && e.message ? e.message : e) + '</td></tr>';
+        }
+      }
     }
 
     function renderTabel() {
@@ -190,23 +201,29 @@
       w.document.write('<img src="' + src + '" style="max-width:100%;border-radius:12px;">');
     }
 
-    function lepasKunci(nama) {
+    async function lepasKunci(nama) {
       if (!confirm('Lepaskan kunci GPS untuk pegawai "' + nama + '" sekarang?')) return;
-      fetch(SB_URL, {
-        method: "POST", headers: HDR,
-        method: "POST",
-        headers: HDR,
-        body: JSON.stringify({
-          nomor: "UNLOCK",
-          nama: nama,
-          alamat: "OPERATOR",
-          poli: "UNLOCK_GPS_APK",
-          bayar: "-",
-          waktu: new Date().toISOString()
-        })
-      }).then(function () {
+      try {
+        var res = await fetch(SB_URL, {
+          method: "POST",
+          headers: Object.assign({}, HDR, { "Prefer": "return=representation" }),
+          body: JSON.stringify({
+            nomor: "UNLOCK",
+            nama: nama,
+            alamat: "OPERATOR",
+            poli: "UNLOCK_GPS_APK",
+            bayar: "-",
+            waktu: new Date().toISOString()
+          })
+        });
+        if (!res.ok) {
+          var errTxt = await res.text();
+          throw new Error("HTTP " + res.status + (errTxt ? ": " + errTxt : ""));
+        }
         alert("Perintah lepas kunci GPS terkirim ke HP " + nama + ".");
-      });
+      } catch (e) {
+        alert("Gagal mengirim perintah lepas kunci GPS: " + (e && e.message ? e.message : e));
+      }
     }
 
     function hapusSatu(id) {
