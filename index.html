@@ -522,7 +522,7 @@
         logAbsensi.unshift({
           foto: fotoBase64SaatIni, tanggal: tgl, jam, nama, nip, jenis, perangkat,
           statusLokasi: infoLokasi,
-        koordinat: `${lat}, ${lon}`, maps: `https://google.com{lat},${lon}`, sah: diKantor
+        koordinat: `${lat}, ${lon}`, maps: `https://google.com/maps?q=${lat},${lon}`, sah: diKantor
         });
         try {
           localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi.slice(0, 15)));
@@ -849,7 +849,7 @@
     }
   })();
   </script>
-  <script src="db-sync.js?v=2"></script>
+  <script src="db-sync.js?v=3"></script>
   <script src="antrean-sync.js?v=26"></script>
   <script src="ulasan-darurat.js?v=7"></script>
   <script src="qr-pasien.js?v=18"></script>
