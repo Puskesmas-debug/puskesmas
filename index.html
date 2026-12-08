@@ -160,49 +160,130 @@
     <section id="antrean">
       <div class="sec-header">
         <div>
-          <h3>Pendaftaran Antrean Online</h3>
-          <p style="font-size: 13px; color: #64748b;">Isi data pasien di bawah ini untuk mendapatkan nomor antrean dan bukti tiket WhatsApp.</p>
+          <h3>📢 Layanan Pengaduan &amp; Komentar Masyarakat</h3>
+          <p style="font-size: 13px; color: #64748b;">Sampaikan komentar, keluhan, atau saran Anda. Identitas &amp; isi komentar bersifat tertutup (khusus Operator) serta dilengkapi GPS.</p>
         </div>
+        <span class="badge-buka" style="background:#fef3c7; color:#92400e;">🔒 Privasi Terjaga</span>
       </div>
       <div class="grid-2">
-        <form id="formAntrean" class="form-group">
+        <div class="form-group">
           <div>
-            <label>Nama Lengkap Pasien</label>
-            <input type="text" id="namaPasien" required placeholder="Contoh: Ahmad Daeng Mangngati" />
+            <label>Nama Lengkap (atau ketik "Anonim")</label>
+            <input type="text" id="namaPengadu" placeholder="Contoh: Ahmad Daeng Mangngati / Anonim" />
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div>
-              <label>NIK / No. BPJS</label>
-              <input type="text" id="nikPasien" required placeholder="16 digit NIK / BPJS" />
+              <label>No. WhatsApp / HP</label>
+              <input type="text" id="waPengadu" placeholder="08xxxxxxxxxx" />
             </div>
             <div>
-              <label>Jenis Pembayaran</label>
-              <select id="jenisBayar">
-                <option value="BPJS Kesehatan">BPJS Kesehatan (Gratis)</option>
-                <option value="Pasien Umum">Pasien Umum</option>
+              <label>Kategori Layanan</label>
+              <select id="kategoriAduan">
+                <option value="Pelayanan Loket / Antrean">Pelayanan Loket / Antrean</option>
+                <option value="Pelayanan Poli / Medis">Pelayanan Poli / Medis</option>
+                <option value="Kebersihan & Fasilitas">Kebersihan &amp; Fasilitas</option>
+                <option value="Obat / Farmasi">Obat / Farmasi</option>
+                <option value="Komentar & Saran Umum">Komentar &amp; Saran Umum</option>
               </select>
             </div>
           </div>
           <div>
-            <label>Tujuan Poliklinik</label>
-            <select id="poliTujuan">
-              <option value="Poli Umum">Poli Umum (Kode A)</option>
-              <option value="Poli Gigi & Mulut">Poli Gigi & Mulut (Kode B)</option>
-              <option value="Poli KIA / Ibu & Anak">Poli KIA / Ibu & Anak (Kode C)</option>
-              <option value="Poli Lansia">Poli Lansia (Kode D)</option>
-            </select>
+            <label>Komentar / Isi Pengaduan</label>
+            <textarea id="isiAduan" rows="3" placeholder="Tuliskan komentar, keluhan, atau saran Anda di sini..."></textarea>
           </div>
-          <div>
-            <label>Keluhan Singkat</label>
-            <textarea id="keluhanPasien" rows="2" placeholder="Contoh: Demam dan batuk sejak 2 hari lalu"></textarea>
-          </div>
-          <button type="submit" class="btn-hijau">Ambil Nomor Antrean</button>
-        </form>
-        <div class="kotak-dashed" id="kotakTiket">
-          <p style="font-size: 14px; color: #64748b;">Tiket antrean Anda akan muncul di sini setelah mengisi formulir.</p>
+          <button type="button" id="btnKirimAduan" onclick="kirimPengaduanGPS()" class="btn-hijau">Kirim Komentar &amp; Kunci GPS</button>
+          <div id="statusAduanBox" style="display:none; padding:12px; border-radius:8px; font-size:13px; font-weight:600; margin-top:8px;"></div>
+        </div>
+        <div class="kotak-dashed" id="tiketAduanBox">
+          <p style="font-size: 14px; color: #64748b;">Bukti pengiriman komentar &amp; verifikasi GPS Anda akan muncul di sini.</p>
         </div>
       </div>
     </section>
+
+    <script>
+      async function kirimPengaduanGPS() {
+        const nama = (document.getElementById('namaPengadu').value || '').trim() || 'Anonim';
+        const wa = (document.getElementById('waPengadu').value || '').trim() || '-';
+        const kategori = document.getElementById('kategoriAduan').value;
+        const isi = (document.getElementById('isiAduan').value || '').trim();
+        const box = document.getElementById('statusAduanBox');
+        const btn = document.getElementById('btnKirimAduan');
+
+        if (!isi) {
+          box.style.display = 'block';
+          box.style.background = '#fee2e2';
+          box.style.color = '#991b1b';
+          box.textContent = '⚠️ Silakan tuliskan komentar atau pengaduan terlebih dahulu.';
+          return;
+        }
+
+        btn.disabled = true;
+        box.style.display = 'block';
+        box.style.background = '#fef3c7';
+        box.style.color = '#92400e';
+        box.textContent = '⏳ Mengunci lokasi GPS dan mengirim komentar...';
+
+        const simpanAduan = async (koorTeks) => {
+          const sekarang = new Date();
+          const waktu = sekarang.toLocaleDateString('id-ID') + ' ' + sekarang.toLocaleTimeString('id-ID');
+          const kodeTiket = 'ADUAN-' + String(sekarang.getHours()).padStart(2, '0') + String(sekarang.getMinutes()).padStart(2, '0');
+          const urlSB = 'https://' + 'utmsghibhurnqcjupxnp.supabase.co/rest/v1/antrean_kajang';
+          const keySB = 'sb_publishable_e61x-ydtmkhZOFm1Mofl_g_oJfi_4LF';
+
+          const payload = {
+            nomor: kodeTiket,
+            nama: nama + ' (WA: ' + wa + ')',
+            alamat: isi,
+            poli: kategori,
+            bayar: koorTeks,
+            waktu: waktu
+          };
+
+          try {
+            const res = await fetch(urlSB, {
+              method: 'POST',
+              headers: {
+                'apikey': keySB,
+                'Authorization': 'Bearer ' + keySB,
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation'
+              },
+              body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            box.style.background = '#d1fae5';
+            box.style.color = '#065f46';
+            box.textContent = '✅ Komentar berhasil terkirim! Tiket: ' + kodeTiket + ' • GPS: ' + koorTeks;
+
+            document.getElementById('tiketAduanBox').innerHTML =
+              '<div style="text-align:left; width:100%; padding:10px;"><span style="background:#d1fae5;color:#065f46;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;">✅ TERKIRIM KE OPERATOR</span>' +
+              '<h4 style="margin:10px 0 6px;color:#0f172a;">Tiket: ' + kodeTiket + '</h4>' +
+              '<p style="font-size:13px;color:#475569;margin:0;line-height:1.6;"><strong>Kategori:</strong> ' + kategori + '<br/><strong>Komentar:</strong> ' + isi + '<br/><strong>Titik GPS:</strong> ' + koorTeks + '</p></div>';
+
+            document.getElementById('isiAduan').value = '';
+          } catch (e) {
+            box.style.background = '#fee2e2';
+            box.style.color = '#991b1b';
+            box.textContent = '❌ Gagal mengirim: ' + (e.message || e);
+          } finally {
+            btn.disabled = false;
+          }
+        };
+
+        if (!navigator.geolocation) {
+          simpanAduan('GPS tidak didukung perangkat');
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => simpanAduan(pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6)),
+          () => simpanAduan('GPS tidak diizinkan / indoor'),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        );
+      }
+    </script>
 
     <section id="jadwal">
       <div class="sec-header">
