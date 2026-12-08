@@ -287,7 +287,7 @@
             <input type="file" id="fotoPegawaiInput" accept="image/*" capture="user" onchange="pratinjauFoto(this)" style="background: #f8fafc; padding: 8px;" />
             <img id="previewFotoSelfie" style="display: none; width: 110px; height: 110px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 2px solid #047857;" />
           </div>
-          <button type="button" onclick="document.getElementById('statusAbsenBox').style.display='block';document.getElementById('statusAbsenBox').innerHTML='⏳ Memproses pengiriman absensi...';setTimeout(prosesAbsensiGPS, 100);" class="btn-hijau">Kirim Absensi, Foto & Lokasi</button>
+         <button type="button" id="btnKirimAbsensi" class="btn-hijau" onclick="prosesAbsensiGPS()">Kirim Absensi, Foto &amp; Lokasi</button>
           <div id="statusAbsenBox" style="padding: 12px; border-radius: 8px; font-size: 13px; display: none;"></div>
         </div>
 
@@ -386,14 +386,19 @@
     });
     localStorage.setItem('antreanPuskesmas', JSON.stringify(daftarAntrean));
     function updateStatistik() {
-      document.getElementById('totalPendaftar').innerText = daftarAntrean.length;
+      const total = document.getElementById('totalPendaftar');
+      const nomor = document.getElementById('nomorDipanggil');
+      const poliEl = document.getElementById('poliDipanggil');
+
+      if (total) total.innerText = daftarAntrean.length;
+
       if (daftarAntrean.length > 0) {
         const last = daftarAntrean[daftarAntrean.length - 1];
-        document.getElementById('nomorDipanggil').innerText = last.nomor;
-        document.getElementById('poliDipanggil').innerText = last.poli;
+        if (nomor) nomor.innerText = last.nomor || 'A-000';
+        if (poliEl) poliEl.innerText = last.poli || 'Belum Ada';
       } else {
-        document.getElementById('nomorDipanggil').innerText = 'A-000';
-        document.getElementById('poliDipanggil').innerText = 'Belum Ada';
+        if (nomor) nomor.innerText = 'A-000';
+        if (poliEl) poliEl.innerText = 'Belum Ada';
       }
     }
     updateStatistik();
@@ -502,63 +507,181 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    let absensiSedangDiproses = false;
+
     function prosesAbsensiGPS() {
-      const nama = document.getElementById('namaPegawai').value.trim(), nip = document.getElementById('nipPegawai').value.trim();
+      const nama = document.getElementById('namaPegawai').value.trim();
+      const nip = document.getElementById('nipPegawai').value.trim();
       const jenis = document.getElementById('jenisAbsen').value;
       const box = document.getElementById('statusAbsenBox');
+      const tombol = document.getElementById('btnKirimAbsensi');
+
+      function tampilkanStatus(teks, berhasil) {
+        box.style.display = 'block';
+        box.style.background = berhasil ? '#d1fae5' : '#fee2e2';
+        box.style.color = berhasil ? '#065f46' : '#991b1b';
+        box.textContent = teks;
+      }
+
+      if (absensiSedangDiproses) return;
 
       if (!nama || !nip) {
-        box.style.display = "block"; box.style.background = "#fee2e2"; box.style.color = "#991b1b";
-        box.innerHTML = "⚠️ Isi Nama Lengkap dan NIP/NRP terlebih dahulu!";
+        tampilkanStatus('Isi Nama Lengkap dan NIP/NRP terlebih dahulu.', false);
         return;
       }
+
       if (!fotoBase64SaatIni) {
-        box.style.display = "block"; box.style.background = "#fee2e2"; box.style.color = "#991b1b";
-        box.innerHTML = "⚠️ Wajib ambil Foto Selfie Bukti Kehadiran terlebih dahulu sampai foto muncul!";
+        tampilkanStatus('Ambil foto selfie dan tunggu sampai pratinjau foto muncul.', false);
         return;
       }
+
+      absensiSedangDiproses = true;
+      if (tombol) tombol.disabled = true;
+
+      box.style.display = 'block';
+      box.style.background = '#fef3c7';
+      box.style.color = '#92400e';
+      box.textContent = 'Mengunci lokasi GPS dan menyimpan absensi…';
 
       const perangkat = deteksiPerangkatHP();
-      const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      const jam = new Date().toLocaleTimeString('id-ID');
+      const sekarang = new Date();
+      const tgl = sekarang.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      const jam = sekarang.toLocaleTimeString('id-ID');
+
+      function selesai() {
+        absensiSedangDiproses = false;
+        if (tombol) tombol.disabled = false;
+      }
 
       function simpanDataFinal(latNum, lonNum, catatanGps) {
-        const lat = latNum.toFixed(6), lon = lonNum.toFixed(6);
-        const jarak = hitungJarakMeter(PUSKESMAS_LAT, PUSKESMAS_LON, latNum, lonNum);
-        const diKantor = jarak <= 150;
-        const infoLokasi = catatanGps || (diKantor ? `Di Gedung Puskesmas (${jarak}m)` : `Di Luar Kantor (${jarak}m)`);
-        logAbsensi.unshift({
-          foto: fotoBase64SaatIni, tanggal: tgl, jam, nama, nip, jenis, perangkat,
-          statusLokasi: infoLokasi,
-        koordinat: `${lat}, ${lon}`, maps: `https://google.com/maps?q=${lat},${lon}`, sah: diKantor
-        });
-        try {
-          localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi.slice(0, 15)));
-        } catch (e) {
-          localStorage.setItem('logAbsensiKajang', JSON.stringify(logAbsensi.slice(0, 3)));
+        let koordinat = '';
+        let maps = '';
+        let sah = false;
+        let statusLokasi = catatanGps || 'GPS tidak tersedia';
+
+        if (Number.isFinite(latNum) && Number.isFinite(lonNum)) {
+          const lat = latNum.toFixed(6);
+          const lon = lonNum.toFixed(6);
+          const jarak = hitungJarakMeter(PUSKESMAS_LAT, PUSKESMAS_LON, latNum, lonNum);
+
+          koordinat = `${lat}, ${lon}`;
+          maps = `https://google.com{lat},${lon}`;
+          sah = jarak <= 150;
+          statusLokasi = catatanGps || (
+            sah
+              ? `Di Gedung Puskesmas (${jarak}m)`
+              : `Di Luar Kantor (${jarak}m)`
+          );
         }
+
+        const record = {
+          foto: fotoBase64SaatIni,
+          tanggal: tgl,
+          jam,
+          nama,
+          nip,
+          jenis,
+          perangkat,
+          statusLokasi,
+          koordinat,
+          maps,
+          sah
+        };
+
+        const logBaru = [record].concat(logAbsensi).slice(0, 15);
+
+        try {
+          localStorage.setItem('logAbsensiKajang', JSON.stringify(logBaru));
+        } catch (e) {
+          try {
+            const logRingkas = [record].concat(logAbsensi).slice(0, 3);
+            localStorage.setItem('logAbsensiKajang', JSON.stringify(logRingkas));
+            logAbsensi = logRingkas;
+          } catch (storageError) {
+            tampilkanStatus(
+              'Absensi tidak dapat disimpan di perangkat. Kosongkan ruang penyimpanan browser lalu coba lagi.',
+              false
+            );
+            selesai();
+            return;
+          }
+        }
+
+        logAbsensi = logBaru;
         renderLogAbsen();
 
-        box.style.display = "block"; box.style.background = "#d1fae5"; box.style.color = "#065f46";
-        box.innerHTML = `<strong>Absensi Berhasil Terkirim!</strong> ${nama} • ${tgl} Jam ${jam} • Lokasi: ${lat}, ${lon}`;
-        fotoBase64SaatIni = "";
+        fotoBase64SaatIni = '';
         document.getElementById('previewFotoSelfie').style.display = 'none';
         document.getElementById('fotoPegawaiInput').value = '';
+
+        if (typeof window.kirimAbsensiKeSupabase !== 'function') {
+          tampilkanStatus(
+            'Absensi tersimpan di perangkat, tetapi layanan Supabase belum siap. Periksa pemuatan db-sync.js.',
+            true
+          );
+          selesai();
+          return;
+        }
+
+        Promise.resolve()
+          .then(function () {
+            return window.kirimAbsensiKeSupabase(record);
+          })
+          .then(function () {
+            tampilkanStatus(
+              `Absensi berhasil disimpan dan dikirim. ${nama} • ${tgl} • ${jam}` +
+              (koordinat ? ` • GPS: ${koordinat}` : ' • GPS tidak tersedia'),
+              true
+            );
+          })
+          .catch(function (err) {
+            console.error('Pengiriman absensi ke Supabase gagal:', err);
+            tampilkanStatus(
+              'Absensi tersimpan di perangkat, tetapi gagal dikirim ke server. Periksa koneksi internet lalu coba lagi.',
+              false
+            );
+          })
+          .then(selesai);
       }
 
-      if (lokasiTerkunci) {
+      const lokasiTersedia = lokasiTerkunci &&
+        Number.isFinite(lokasiTerkunci.lat) &&
+        Number.isFinite(lokasiTerkunci.lon);
+
+      if (lokasiTersedia) {
         simpanDataFinal(lokasiTerkunci.lat, lokasiTerkunci.lon);
-      } else if (navigator.geolocation) {
-        box.style.display = "block"; box.style.background = "#fef3c7"; box.style.color = "#92400e";
-        box.innerHTML = "Mengunci lokasi GPS HP... Mohon tunggu sebentar.";
-        navigator.geolocation.getCurrentPosition(
-          (pos) => simpanDataFinal(pos.coords.latitude, pos.coords.longitude),
-          () => simpanDataFinal(PUSKESMAS_LAT, PUSKESMAS_LON, "Terkirim via Jaringan Kantor (GPS Indoor)"),
-          { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
-        );
-      } else {
-        simpanDataFinal(PUSKESMAS_LAT, PUSKESMAS_LON, "Terkirim via Perangkat");
+        return;
       }
+
+      if (!navigator.geolocation) {
+        simpanDataFinal(null, null, 'GPS tidak didukung oleh browser/perangkat');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          lokasiTerkunci = {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude
+          };
+          simpanDataFinal(pos.coords.latitude, pos.coords.longitude);
+        },
+        function (err) {
+          const alasan = err && err.code === 1
+            ? 'Izin GPS ditolak'
+            : 'GPS tidak tersedia atau waktu deteksi habis';
+          simpanDataFinal(null, null, alasan);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 30000
+        }
+      );
     }
 
     function renderLogAbsen() {
@@ -857,7 +980,7 @@
     }
   })();
   </script>
-  <script src="db-sync.js?v=4"></script>
+  <script src="db-sync.js?v=5"></script>
   <script src="antrean-sync.js?v=26"></script>
   <script src="ulasan-darurat.js?v=7"></script>
   <script src="qr-pasien.js?v=18"></script>
