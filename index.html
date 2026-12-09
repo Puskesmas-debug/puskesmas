@@ -59,7 +59,43 @@
 <body>
   <!-- GERBANG LOGIN EMAIL & NOTIFIKASI OTP PUSKESMAS KAJANG -->
   <div id="gerbangLoginKajang" style="position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 15% 20%, #065f46 0%, #022c22 45%, #0f172a 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;">
-    <div style="max-width:860px;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));background:rgba(255,255,255,0.97);border-radius:24px;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.45);">
+    <style>
+      @keyframes mengambangKajang {
+        0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }
+        50% { transform: translateY(-28px) translateX(18px) scale(1.06); }
+      }
+      @keyframes berputarPelan {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes garisDetak {
+        0% { stroke-dashoffset: 1000; opacity: 0.25; }
+        50% { opacity: 0.65; }
+        100% { stroke-dashoffset: 0; opacity: 0.25; }
+      }
+      .orb-bg-kajang { position: absolute; border-radius: 50%; filter: blur(45px); pointer-events: none; z-index: 0; }
+      .plus-bg-kajang { position: absolute; color: rgba(52, 211, 153, 0.14); font-weight: 900; pointer-events: none; user-select: none; z-index: 0; }
+    </style>
+
+    <!-- Objek Cahaya & Simbol Medis Bergerak di Latar Belakang -->
+    <div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;">
+      <div class="orb-bg-kajang" style="width:360px;height:360px;background:rgba(16,185,129,0.28);top:-80px;left:-60px;animation:mengambangKajang 9s ease-in-out infinite;"></div>
+      <div class="orb-bg-kajang" style="width:420px;height:420px;background:rgba(14,165,233,0.22);bottom:-110px;right:-80px;animation:mengambangKajang 12s ease-in-out infinite reverse;"></div>
+      <div class="orb-bg-kajang" style="width:240px;height:240px;background:rgba(52,211,153,0.18);top:55%;left:18%;animation:mengambangKajang 7s ease-in-out infinite;"></div>
+
+      <div class="plus-bg-kajang" style="font-size:68px;top:12%;left:10%;animation:berputarPelan 26s linear infinite;">✚</div>
+      <div class="plus-bg-kajang" style="font-size:46px;bottom:14%;left:14%;animation:mengambangKajang 8s ease-in-out infinite;">✚</div>
+      <div class="plus-bg-kajang" style="font-size:74px;top:16%;right:11%;animation:berputarPelan 32s linear infinite reverse;">✚</div>
+      <div class="plus-bg-kajang" style="font-size:40px;bottom:18%;right:16%;animation:mengambangKajang 10s ease-in-out infinite;">✚</div>
+
+      <!-- Gelombang Detak Jantung (EKG) Halus -->
+      <svg viewBox="0 0 1200 160" preserveAspectRatio="none" style="position:absolute;bottom:6%;left:0;width:100%;height:110px;">
+        <path d="M0,90 L260,90 L290,90 L310,45 L335,135 L360,25 L385,115 L405,90 L760,90 L790,90 L810,50 L835,130 L860,30 L885,110 L905,90 L1200,90"
+              fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="1000"
+              style="animation:garisDetak 6s linear infinite;" />
+      </svg>
+    </div>
+    <div style="position:relative;z-index:2;max-width:860px;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));background:rgba(255,255,255,0.97);border-radius:24px;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.45);">
       <!-- Sisi Kiri: Identitas Puskesmas Kajang -->
       <div style="background:linear-gradient(155deg,#047857 0%,#0f766e 55%,#115e59 100%);color:white;padding:36px 32px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
         <div>
