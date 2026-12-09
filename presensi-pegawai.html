@@ -533,7 +533,7 @@
           },
           function (location, error) {
             if (error || !location) return;
-            if (location.accuracy && location.accuracy > 45) return;
+            if (location.accuracy && location.accuracy > 250) return;
             simpanDanKirimGps(location.latitude, location.longitude);
           }
           }
