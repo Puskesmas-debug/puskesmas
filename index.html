@@ -336,6 +336,20 @@
         document.getElementById('stepEmailLogin').style.display = 'block';
         document.getElementById('statusLoginEmailBox').style.display = 'none';
       };
+      window.masukKhususAdmin = function () {
+        const email = (document.getElementById('inputEmailLogin').value || '').trim().toLowerCase();
+        if (!email || !email.includes('@')) {
+          tampilPesanLogin('⚠️ Ketik alamat email Anda di atas terlebih dahulu.', false);
+          return;
+        }
+        const pin = prompt('Masukkan Kode Akses Admin Puskesmas Kajang:');
+        if (pin === 'KAJANG2026') {
+          localStorage.setItem(SESI_KEY, JSON.stringify({ email: email, waktu: Date.now() }));
+          bukaGerbang(email);
+        } else if (pin !== null) {
+          tampilPesanLogin('❌ Kode Akses Admin salah.', false);
+        }
+      };
 
       window.keluarSesiEmail = function () {
         if (!confirm('Keluar dari akun email ini?')) return;
