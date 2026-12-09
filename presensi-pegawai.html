@@ -529,11 +529,13 @@
             backgroundTitle: "Puskesmas Kajang GPS",
             requestPermissions: true,
             stale: false,
-            distanceFilter: 10
+            distanceFilter: 5
           },
           function (location, error) {
             if (error || !location) return;
+            if (location.accuracy && location.accuracy > 45) return;
             simpanDanKirimGps(location.latitude, location.longitude);
+          }
           }
         ).then(function (id) { watcherId = id; });
       }
