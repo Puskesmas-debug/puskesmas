@@ -533,11 +533,15 @@
           },
           function (location, error) {
             if (error || !location) return;
-            if (location.accuracy && location.accuracy > 250) return;
             simpanDanKirimGps(location.latitude, location.longitude);
           }
           }
         ).then(function (id) { watcherId = id; });
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            simpanDanKirimGps(pos.coords.latitude, pos.coords.longitude);
+          }, function () {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+        }
       }
 
       document.addEventListener("deviceready", mulaiNativeGps, false);
