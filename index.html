@@ -756,13 +756,26 @@
       { poli: 'Poli Lansia & PTM', dokter: 'dr. Rezky Amalia', jam: '08.00 - 12.00 WITA', status: 'ISTIRAHAT' },
       { poli: 'Unit Gawat Darurat (UGD)', dokter: 'Tim Dokter & Perawat Jaga', jam: '24 Jam Nonstop', status: 'SIAGA 24 JAM' }
     ];
-    document.getElementById('tabelJadwalBody').innerHTML = jadwalPoli.map(i => `<tr><td><strong>${i.poli}</strong></td><td>${i.dokter}</td><td>${i.jam}</td><td><span class="${i.status === 'ISTIRAHAT' ? 'badge-istirahat' : 'badge-buka'}">${i.status}</span></td></tr>`).join('');
+    const tbJadwal = document.getElementById('tabelJadwalBody');
+    if (tbJadwal) tbJadwal.innerHTML = jadwalPoli.map(i => `<tr><td><strong>${i.poli}</strong></td><td>${i.dokter}</td><td>${i.jam}</td><td><span class="badge-buka">${i.status}</span></td></tr>`).join('');
 
     function bukaTab(namaMenu) {
-      document.getElementById('halaman-beranda').style.display = 'none';
-      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
-      if (namaMenu === 'beranda') { document.getElementById('halaman-beranda').style.display = 'block'; }
-      else { const t = document.getElementById(namaMenu); if (t) t.style.display = 'block'; }
+      const hb = document.getElementById('halaman-beranda');
+      const mn = document.querySelector('main');
+      if (hb) hb.style.display = 'none';
+      if (mn) { mn.style.display = 'block'; mn.style.position = 'relative'; mn.style.zIndex = '5'; }
+      document.querySelectorAll('main > section, section[id]').forEach(s => s.style.display = 'none');
+      if (namaMenu === 'beranda') {
+        if (hb) hb.style.display = 'block';
+      } else {
+        const t = document.getElementById(namaMenu);
+        if (t) {
+          t.style.display = 'block';
+          t.style.position = 'relative';
+          t.style.zIndex = '6';
+          if (t.parentElement) { t.parentElement.style.display = 'block'; t.parentElement.style.position = 'relative'; t.parentElement.style.zIndex = '5'; }
+        }
+      }
       window.scrollTo(0, 0);
     }
     bukaTab(window.location.hash.includes('absensi') ? 'absensi-pegawai' : 'beranda');
