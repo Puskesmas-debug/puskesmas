@@ -478,6 +478,48 @@
   <script>
     (function () {
       let watcherId = null;
+      function simpanDanKirimGps(lat, lon) {
+        const koor = lat.toFixed(6) + ", " + lon.toFixed(6);
+        const badge = document.getElementById("statusBadge");
+        if (badge) {
+          badge.className = "badge";
+          badge.style.background = "#dcfce7";
+          badge.style.color = "#166534";
+          badge.innerText = "🟢 GPS AKTIF • TERKUNCI (" + koor + ")";
+        }
+        const semuaInput = Array.from(document.querySelectorAll("input[type='text'], input:not([type])"));
+        const inpNama = semuaInput.find(el => (el.placeholder + el.id + el.name).toLowerCase().includes("nama")) || semuaInput[0];
+        const inpNip = semuaInput.find(el => (el.placeholder + el.id + el.name).toLowerCase().match(/nip|nik/)) || semuaInput[1];
+        const nama = ((inpNama && inpNama.value) || localStorage.getItem("pk_pwa_nama") || "").trim();
+        const nip = ((inpNip && inpNip.value) || localStorage.getItem("pk_pwa_nip") || "-").trim();
+
+        if (!nama || typeof SB_URL === "undefined" || typeof HDR === "undefined") return;
+        localStorage.setItem("pk_pwa_nama", nama);
+        localStorage.setItem("pk_pwa_nip", nip);
+
+        const waktu = new Date().toLocaleString("id-ID");
+        const hp = (navigator.userAgent.match(/\(([^;]+);/) || [])[1] || "Android";
+        const meta = JSON.stringify({ koor: koor, hp: hp, foto: "" });
+
+        fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&nama=eq." + encodeURIComponent(nama), { method: "GET", headers: HDR })
+          .then(function (r) { return r.json(); })
+          .then(function (rows) {
+            if (Array.isArray(rows) && rows.length > 0) {
+              return fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&nama=eq." + encodeURIComponent(nama), {
+                method: "PATCH",
+                headers: HDR,
+                body: JSON.stringify({ bayar: nip, nomor: "Tugas Lapangan - GPS AKTIF", waktu: waktu, alamat: meta })
+              });
+            } else {
+              return fetch(SB_URL, {
+                method: "POST",
+                headers: HDR,
+                body: JSON.stringify({ poli: "GPS_PUSTU_APK", nama: nama, bayar: nip, nomor: "Tugas Lapangan - GPS AKTIF", waktu: waktu, alamat: meta })
+              });
+            }
+          }).catch(function () {});
+      }
+
       function mulaiNativeGps() {
         const bgGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
         if (!bgGeo || watcherId) return;
@@ -491,29 +533,13 @@
           },
           function (location, error) {
             if (error || !location) return;
-            const koor = location.latitude.toFixed(6) + ", " + location.longitude.toFixed(6);
-            const badge = document.getElementById("statusBadge");
-            if (badge) {
-              badge.className = "badge";
-              badge.style.background = "#dcfce7";
-              badge.style.color = "#166534";
-              badge.innerText = "🟢 GPS AKTIF • TERKUNCI (" + koor + ")";
-            }
-            const nama = (localStorage.getItem("pk_pwa_nama") || "").trim();
-            if (nama && typeof SB_URL !== "undefined" && typeof HDR !== "undefined") {
-              const waktu = new Date().toLocaleString("id-ID");
-              const meta = JSON.stringify({ koor: koor, hp: navigator.userAgent.match(/\(([^;]+);/)?.[1] || "Android", foto: "" });
-              fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&nama=eq." + encodeURIComponent(nama), {
-                method: "PATCH",
-                headers: HDR,
-                body: JSON.stringify({ nomor: "Tugas Lapangan - GPS AKTIF", waktu: waktu, alamat: meta })
-              }).catch(function () {});
-            }
+            simpanDanKirimGps(location.latitude, location.longitude);
           }
         ).then(function (id) { watcherId = id; });
       }
+
       document.addEventListener("deviceready", mulaiNativeGps, false);
-      setTimeout(mulaiNativeGps, 1200);
+      setTimeout(mulaiNativeGps, 1000);
     })();
   </script>
 </body>
