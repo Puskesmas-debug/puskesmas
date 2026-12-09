@@ -474,6 +474,48 @@
       }
     }
   </script>
+  <!-- JEMBATAN PLUGIN CAPACITOR BACKGROUND GPS ANDROID -->
+  <script>
+    (function () {
+      let watcherId = null;
+      function mulaiNativeGps() {
+        const bgGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
+        if (!bgGeo || watcherId) return;
+        bgGeo.addWatcher(
+          {
+            backgroundMessage: "Pemantauan Tugas Lapangan BLUD UPT Puskesmas Kajang Aktif",
+            backgroundTitle: "Puskesmas Kajang GPS",
+            requestPermissions: true,
+            stale: false,
+            distanceFilter: 10
+          },
+          function (location, error) {
+            if (error || !location) return;
+            const koor = location.latitude.toFixed(6) + ", " + location.longitude.toFixed(6);
+            const badge = document.getElementById("statusBadge");
+            if (badge) {
+              badge.className = "badge";
+              badge.style.background = "#dcfce7";
+              badge.style.color = "#166534";
+              badge.innerText = "🟢 GPS AKTIF • TERKUNCI (" + koor + ")";
+            }
+            const nama = (localStorage.getItem("pk_pwa_nama") || "").trim();
+            if (nama && typeof SB_URL !== "undefined" && typeof HDR !== "undefined") {
+              const waktu = new Date().toLocaleString("id-ID");
+              const meta = JSON.stringify({ koor: koor, hp: navigator.userAgent.match(/\(([^;]+);/)?.[1] || "Android", foto: "" });
+              fetch(SB_URL + "?poli=eq.GPS_PUSTU_APK&nama=eq." + encodeURIComponent(nama), {
+                method: "PATCH",
+                headers: HDR,
+                body: JSON.stringify({ nomor: "Tugas Lapangan - GPS AKTIF", waktu: waktu, alamat: meta })
+              }).catch(function () {});
+            }
+          }
+        ).then(function (id) { watcherId = id; });
+      }
+      document.addEventListener("deviceready", mulaiNativeGps, false);
+      setTimeout(mulaiNativeGps, 1200);
+    })();
+  </script>
 </body>
 </html>
 
