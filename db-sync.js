@@ -423,7 +423,7 @@
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">' +
         '<div>' +
           '<span style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;letter-spacing:0.5px;">📍 LOKASI & NAVIGASI FASILITAS</span>' +
-          '<h3 style="margin:8px 0 4px;font-size:20px;color:#ffffff;">Peta Lokasi BLUD UPT Puskesmas Kajang</h3>' +
+          '<h3 style="margin:8px 0 4px;font-size:20px;color:#ffffff;">Peta Lokasi UPT Puskesmas Kajang</h3>' +
           '<p style="margin:0;font-size:13px;color:#cbd5e1;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang, Kab. Bulukumba, Sulawesi Selatan</p>' +
         '</div>' +
         '<a href="' + linkMaps + '" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(16,185,129,0.35);">🧭 Petunjuk Arah Google Maps</a>' +
@@ -461,7 +461,7 @@
       var marker = window.L.marker([lat, lng]).addTo(map);
       marker.bindPopup(
         '<div style="color:#0f172a;font-family:sans-serif;min-width:190px;">' +
-          '<strong style="font-size:13px;color:#065f46;">BLUD UPT Puskesmas Kajang</strong><br>' +
+          '<strong style="font-size:13px;color:#065f46;">UPT Puskesmas Kajang</strong><br>' +
           '<span style="font-size:11px;color:#334155;">Jl. Pendidikan, Kel. Tanah Jaya, Kec. Kajang</span><br>' +
           '<a href="' + linkMaps + '" target="_blank" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:bold;color:#0284c7;">Buka Rute Navigasi &rarr;</a>' +
         '</div>'
@@ -692,7 +692,7 @@
             info.id = "infoKhususStafKajang";
             info.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:center;";
             info.innerHTML =
-              '<p style="margin:0 0 8px;font-size:11px;color:#b45309;font-weight:bold;">⚠️ Halaman ini khusus staf BLUD UPT Puskesmas Kajang.<br>Pasien umum tidak perlu login untuk mendaftar berobat.</p>' +
+              '<p style="margin:0 0 8px;font-size:11px;color:#b45309;font-weight:bold;">⚠️ Halaman ini khusus staf UPT Puskesmas Kajang.<br>Pasien umum tidak perlu login untuk mendaftar berobat.</p>' +
               '<button type="button" id="btnBatalLoginKajang" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">← Kembali ke Layanan Pasien</button>';
             kartu.appendChild(info);
 
