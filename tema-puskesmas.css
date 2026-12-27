@@ -1,4 +1,9 @@
-/* Latar Belakang Utama Senada dengan Halaman Login Puskesmas */
+/* Samakan latar halaman dengan gradasi hijau zamrud pada header dan login */
+html {
+  background: radial-gradient(circle at 20% 25%, #065f46 0%, #047857 35%, #022c22 100%) !important;
+  background-attachment: fixed !important;
+}
+
 body {
   background: radial-gradient(circle at 20% 25%, #065f46 0%, #047857 35%, #022c22 100%) !important;
   background-attachment: fixed !important;
@@ -14,12 +19,19 @@ h1.page-title {
   color: #ffffff;
 }
 
-/* Efek Kaca Transparan Modern pada Kartu Utama agar Menyatu dengan Latar */
-.card, .panel-box, .container-card, section > div[class*="card"] {
+/* Pertahankan kontras pada kartu dan panel konten */
+.card, .panel-box, .container-card, .login-box, .stat-item, .stat-card,
+.status-card, section, section > div[class*="card"] {
   background: rgba(255, 255, 255, 0.96) !important;
   backdrop-filter: blur(10px);
   box-shadow: 0 12px 32px rgba(2, 44, 34, 0.35) !important;
   border: 1px solid rgba(167, 243, 208, 0.35) !important;
+}
+
+/* Sembunyikan canvas animasi lama yang melukis latar terang */
+body > canvas,
+#bgAnimasiUtama {
+  display: none !important;
 }
 
 /* Animasi Partikel Ikon Medis (+) Melayang di Latar */
@@ -57,7 +69,8 @@ h1.page-title {
 }
 
 /* Pastikan Konten Utama Berada di Atas Partikel */
-nav, main, header, section, footer {
+nav, main, header, section, footer,
+body > *:not(#puskesmas-bg-particles) {
   position: relative;
   z-index: 2;
 }
